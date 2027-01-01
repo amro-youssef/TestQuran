@@ -4,6 +4,7 @@
     border-bottom: 1px solid #ddd8cf;
     width: 77%;
     line-height: 1.6;
+    scroll-margin: 90px; /* keeps clear of the top and audio bars when scrolled to */
     flex-grow: 1;
     /* background-color: #e9f2f5; */
   }

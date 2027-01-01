@@ -24,11 +24,16 @@ import {getReciters} from '../../backend.js';
 import themes from '../../themes.js';
 import { useSettingsStore } from '../../store/useSettingsStore.js';
 
+import ShortcutsDialog from '../../dialogs/ShortcutsDialog/ShortcutsDialog.jsx';
+import { useKeyboardShortcuts, useShowShortcutHints } from '../../hooks/useKeyboardShortcuts.js';
+
 import './Sidebar.css';
 
 export default function Sidebar({ setReciterNumber, showResultsPage, themeColor, changeThemeColor }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [recitersOpen, setRecitersOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const showShortcutHints = useShowShortcutHints();
   const [selectedValue, setSelectedValue] = useState(localStorage.getItem('reciterId') ? localStorage.getItem('reciterId') : 6);
   const [continuePlayingAudio, setContinuePlayingAudio] = useState(localStorage.getItem('continuePlayingAudio') === 'false' ? false : true);
   const themeMode = useSettingsStore((state) => state.themeMode);
@@ -96,6 +101,8 @@ export default function Sidebar({ setReciterNumber, showResultsPage, themeColor,
       localStorage.setItem('randomizeMode', newMode);
     }
   };
+
+  useKeyboardShortcuts({ '?': () => setShortcutsOpen(true) });
 
   const list = () => (
     <Box
@@ -214,6 +221,11 @@ export default function Sidebar({ setReciterNumber, showResultsPage, themeColor,
 
         <h2>Test:</h2>
         <Button variant="outlined" style={{top: '0px'}} onClick={() => {setDrawerOpen(false); showResultsPage();}}>Test Results</Button>
+
+        {showShortcutHints && <>
+          <h2>Help:</h2>
+          <Button variant="outlined" onClick={() => setShortcutsOpen(true)}>Keyboard shortcuts</Button>
+        </>}
     </Box>
   );
 
@@ -227,6 +239,7 @@ export default function Sidebar({ setReciterNumber, showResultsPage, themeColor,
         onOpen={() => setDrawerOpen(true)}>
             {list()}
       </SwipeableDrawer>
+      <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
     </div>
   );
 }
