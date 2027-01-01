@@ -15,6 +15,7 @@ import CssBaseline from '@mui/material/CssBaseline'
 import themes from './themes.js'
 import Journal from './pages/Journal/Journal.jsx';
 import ClassPage from './pages/Class/ClassPage.jsx';
+import { useSettingsStore, selectDarkMode } from './store/useSettingsStore.js';
 
 const App = () => { 
   const [testDialog, setTestDialog] = useState(false);
@@ -55,7 +56,8 @@ const App = () => {
 
 // generateFontFaces(604);
 
-  const [darkMode, setDarkMode] = useState(localStorage.getItem("darkMode") !== "false"); 
+  const darkMode = useSettingsStore(selectDarkMode);
+  const setThemeMode = useSettingsStore((state) => state.setThemeMode);
   const [themeColor, setThemeColor] = useState(localStorage.getItem("themeColor") || "blue");
 
   const currentAccent = themes[themeColor] || themes.blue;
@@ -82,8 +84,7 @@ const App = () => {
         }, 
     }); 
     const toggleDarkMode = (checked) => {
-      setDarkMode(checked);
-      localStorage.setItem("darkMode", checked);
+      setThemeMode(checked ? 'dark' : 'light');
     };
     const changeThemeColor = (color) => {
       setThemeColor(color);
@@ -118,7 +119,7 @@ const App = () => {
       <Routes>
         <Route path="/" element={
           <>
-            <Home style={{marginTop: '50px'}} className="App" testPressed={() => setTestDialog(true)} toggleDarkMode={toggleDarkMode} darkMode={darkMode} reciterNumber={reciterNumber}/> 
+            <Home style={{marginTop: '50px'}} className="App" testPressed={() => setTestDialog(true)} reciterNumber={reciterNumber}/> 
             {testDialog ? 
               <TestDialog
                 open={true} 
