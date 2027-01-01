@@ -11,6 +11,8 @@ import Slider from '@mui/material/Slider';
 import Stack from '@mui/material/Stack';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { useSettingsStore, selectDarkMode } from '../../store/useSettingsStore.js';
+import ShortcutTooltip from '../ShortcutTooltip/ShortcutTooltip.jsx';
+import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts.js';
 
 
 const AudioBar = ({ audioFile, audioLoading, incrementVerseAudio, decrementVerseAudio }) => {
@@ -48,33 +50,32 @@ const AudioBar = ({ audioFile, audioLoading, incrementVerseAudio, decrementVerse
   }, [audioFile]);
 
   const playPauseHandler = () => {
-    if (!audioFile) {
+    if (!audioFile || isLoading || audioLoading) {
       return;
     }
-    if (isPlaying) {
-      audioRef.current.pause();
-    } else {
+    const shouldPlay = audioRef.current.paused;
+    if (shouldPlay) {
       audioRef.current.play();
+    } else {
+      audioRef.current.pause();
     }
-    setPlaying(!isPlaying);
+    setPlaying(shouldPlay);
   };
 
-  // handles pressing of play/pause button on a keyboatd
-  useEffect(() => {
-    const handleKeyDown = (event) => {
-      if (event.keyCode == '179') {
-        playPauseHandler();
-      }
-    };
+  const replayHandler = () => {
+    if (!audioFile || isLoading || audioLoading) {
+      return;
+    }
+    audioRef.current.currentTime = 0;
+    audioRef.current.play();
+    setPlaying(true);
+  };
 
-    // Attach the event listener to the window
-    window.addEventListener('keydown', handleKeyDown);
-
-    // Remove the event listener when the component unmounts
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, []);
+  useKeyboardShortcuts({
+    Space: playPauseHandler,
+    MediaPlayPause: playPauseHandler, // the play/pause key some keyboards have
+    r: replayHandler,
+  });
 
   const [volume, setVolume] = useState(40);
   const volumeChangeHandler = (e) => {
@@ -153,6 +154,7 @@ const AudioBar = ({ audioFile, audioLoading, incrementVerseAudio, decrementVerse
               <SkipPreviousRoundedIcon />
             </Button>
 
+            <ShortcutTooltip title="Play or pause (Space), replay (R)">
             <Button
               size="large"
               onClick={playPauseHandler}
@@ -166,6 +168,7 @@ const AudioBar = ({ audioFile, audioLoading, incrementVerseAudio, decrementVerse
                 <PlayArrowRoundedIcon />
               )}
             </Button>
+            </ShortcutTooltip>
 
             <Button
               onClick={incrementVerseAudio}>
@@ -178,6 +181,7 @@ const AudioBar = ({ audioFile, audioLoading, incrementVerseAudio, decrementVerse
               <SkipPreviousRoundedIcon />
             </Button>
 
+            <ShortcutTooltip title="Play or pause (Space), replay (R)">
             <Button
               size="large"
               onClick={playPauseHandler}
@@ -191,6 +195,7 @@ const AudioBar = ({ audioFile, audioLoading, incrementVerseAudio, decrementVerse
                 <PlayArrowRoundedIcon />
               )}
             </Button>
+            </ShortcutTooltip>
 
             <Button
               onClick={incrementVerseAudio}>

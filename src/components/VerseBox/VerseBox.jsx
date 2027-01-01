@@ -15,13 +15,15 @@ import PropTypes from 'prop-types';
 
 import Verse from '../Verse/Verse.jsx';
 import QuranPageDialog from '../QuranPageDialog/QuranPageDialog.jsx';
+import ShortcutTooltip from '../ShortcutTooltip/ShortcutTooltip.jsx';
+import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts.js';
 import './VerseBox.css';
 import { useSettingsStore, selectDarkMode } from '../../store/useSettingsStore.js';
 import { useQuranStore } from '../../store/useQuranStore.js';
 
 const VerseBox = (props) => {
     let {verseText, readMorePressed, chapterNumber, chapterName, verseNumber, viewVerseNumber,
-         onViewVerseNumberChange, playAudio, versePlaying, showAudioButton, hideVerse } = props;
+         onViewVerseNumberChange, playAudio, versePlaying, showAudioButton, hideVerse, hideShortcut } = props;
 
     const darkMode = useSettingsStore(selectDarkMode);
     const [verse, setVerse] = useState(verseText);
@@ -58,6 +60,9 @@ const VerseBox = (props) => {
         readMorePressed();
         toggleExpandIcon();
     }
+
+    // only the first verse on the page can be expanded, so only that one listens
+    useKeyboardShortcuts({ e: verse && readMorePressed && expandButtonPressed });
 
     const onStrengthChange = (strength) => {
         setVerseStrength(verseStrength === strength ? null : strength)
@@ -132,7 +137,7 @@ const VerseBox = (props) => {
 
     return (
         <div ref={divRef} className={`verse-container ${isVersePlaying() ? 'selected': ''} ${darkMode ? 'dark' : 'light'}`}>
-            <Verse verseText={verseText} hideVerse={hideVerse} chapterNumber={chapterNumber} verseNumber={verseNumber} />
+            <Verse verseText={verseText} hideVerse={hideVerse} hideShortcut={hideShortcut} chapterNumber={chapterNumber} verseNumber={verseNumber} />
             <div style={{display: 'flex', flexDirection: 'row', margin: '0 auto', justifyContent: 'space-between'}}>
                 <div style = {{display: 'flex', flexDirection: 'row'}} id="left-div">
                     {/* <InfoButton/> */}
@@ -166,6 +171,7 @@ const VerseBox = (props) => {
                 {/* <div style={expandDivStyle} id="expand-div"> */}
                 <div style={{ position: 'absolute', left: leftPosition }} id="expand-div">
                     {verse && readMorePressed ? (
+                        <ShortcutTooltip title="Show or hide the next verses (E)">
                         <Button
                             onClick={expandButtonPressed} 
                             variant="outlined" 
@@ -174,6 +180,7 @@ const VerseBox = (props) => {
                             sx={ { borderRadius: 24 }}>
                                 {expandIcon}
                         </Button>
+                        </ShortcutTooltip>
                     ) : <></>}
                 </div>
                 
@@ -224,7 +231,8 @@ VerseBox.propTypes = {
     allowHideVerse: PropTypes.bool,
     versePlaying: PropTypes.bool,
     showAudioButton: PropTypes.bool,
-    hideVerse: PropTypes.bool
+    hideVerse: PropTypes.bool,
+    hideShortcut: PropTypes.bool
 }
 
 export default VerseBox;

@@ -10,6 +10,7 @@ import VerseSelector from '../../components/VerseSelector/VerseSelector.jsx';
 import { selectionVerses, versesIn, withIds, WHOLE_QURAN } from '../../components/VerseSelector/selection.js';
 import { useSettingsStore, selectMode, selectDarkMode } from '../../store/useSettingsStore.js';
 import { useSetsStore } from '../../store/useSetsStore.js';
+import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts.js';
 
 
 // initialSelection and pinnedSet let other pages (e.g. a class page) reuse Home with their own preset
@@ -86,6 +87,12 @@ const Home = ( {testPressed, reciterNumber, initialSelection, pinnedSet} ) => {
       playAudio(randomVerse?.chapterNumber, randomVerse?.verseNumber);
     }
   };
+
+  useKeyboardShortcuts({
+    Enter: () => {
+      if (!loading) onSubmitClick(selection);
+    },
+  });
 
   const resetStates = () => {
     setFirstVerse(null);
@@ -328,6 +335,7 @@ function randFloatWithCrypto() {
             <VerseBox
               verseText={verseText}
               readMorePressed={expandPressed}
+              hideShortcut
               chapterNumber={firstVerse?.chapterNumber}
               verseNumber={firstVerse?.verseNumber}
               chapterName={chapterName}

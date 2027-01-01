@@ -1,0 +1,35 @@
+.shortcuts-section h3 {
+  margin: 0 0 8px;
+  font-size: 0.95rem;
+}
+
+.shortcuts-section dl {
+  margin: 0 0 20px;
+}
+
+.shortcuts-section dl > div {
+  display: flex;
+  align-items: center;
+  padding: 4px 0;
+}
+
+.shortcuts-section dt {
+  width: 76px;
+  flex-shrink: 0;
+}
+
+.shortcuts-section dd {
+  margin: 0;
+}
+
+.shortcuts-section kbd {
+  display: inline-block;
+  min-width: 28px;
+  padding: 2px 8px;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 0.85rem;
+  text-align: center;
+  opacity: 0.8;
+}
