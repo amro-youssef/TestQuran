@@ -1,245 +1,180 @@
-import {React, useState, useEffect} from 'react';
-import Box from '@mui/material/Box';
-import SwipeableDrawer from '@mui/material/SwipeableDrawer';
-import Button from '@mui/material/Button';
+import { useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import IconButton from '@mui/material/IconButton';
-import SettingsIcon from '@mui/icons-material/Settings';
-import CloseIcon from '@mui/icons-material/Close';
-import Radio from '@mui/material/Radio';
-import RadioGroup from '@mui/material/RadioGroup';
-import FormControlLabel from '@mui/material/FormControlLabel';
-import FormControl from '@mui/material/FormControl';
-import Checkbox from '@mui/material/Checkbox';
-import Dialog from '@mui/material/Dialog';
-import DialogTitle from '@mui/material/DialogTitle';
-import DialogContent from '@mui/material/DialogContent';
-import DialogActions from '@mui/material/DialogActions';
-import InputLabel from '@mui/material/InputLabel';
-import Select from '@mui/material/Select';
+import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
-import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
+import Slider from '@mui/material/Slider';
+import SwipeableDrawer from '@mui/material/SwipeableDrawer';
+import Switch from '@mui/material/Switch';
 import ToggleButton from '@mui/material/ToggleButton';
-import Tooltip from '@mui/material/Tooltip';
-import {getReciters} from '../../backend.js';
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
+import BarChartIcon from '@mui/icons-material/BarChart';
+import CheckIcon from '@mui/icons-material/Check';
+import ChecklistIcon from '@mui/icons-material/Checklist';
+import ChevronRightIcon from '@mui/icons-material/ChevronRight';
+import CloseIcon from '@mui/icons-material/Close';
+import MenuIcon from '@mui/icons-material/Menu';
+import MenuBookIcon from '@mui/icons-material/MenuBook';
+import ReciterDialog from './ReciterDialog.jsx';
+import useReciterPreview from './useReciterPreview.js';
+import { reciters, reciterLabel } from './reciters.js';
 import themes from '../../themes.js';
 import { useSettingsStore } from '../../store/useSettingsStore.js';
-
 import ShortcutsDialog from '../../dialogs/ShortcutsDialog/ShortcutsDialog.jsx';
 import { useKeyboardShortcuts, useShowShortcutHints } from '../../hooks/useKeyboardShortcuts.js';
-
 import './Sidebar.css';
 
-export default function Sidebar({ setReciterNumber, showResultsPage, themeColor, changeThemeColor }) {
-  const [drawerOpen, setDrawerOpen] = useState(false);
+const FONTS = {
+  v1: 'King Fahad Complex V1',
+  v2: 'King Fahad Complex V2',
+  uthmani: 'QPC Uthmani Hafs',
+};
+
+const RANDOMIZE_HINTS = {
+  byPage: 'Every page is equally likely to come up.',
+  byVerse: 'Every verse is equally likely, so pages with more verses come up more often.',
+};
+
+const Section = ({ title, children }) => (
+  <section className="sidebar-section">
+    <h2>{title}</h2>
+    {children}
+  </section>
+);
+
+const SwitchRow = ({ label, checked, onChange }) => (
+  <label className="sidebar-row">
+    <span className="sidebar-label">{label}</span>
+    <Switch checked={checked} onChange={(event) => onChange(event.target.checked)} edge="end" />
+  </label>
+);
+
+/** A row of mutually exclusive choices: options is { value: label } */
+const Choice = ({ label, value, onChange, options }) => (
+  <ToggleButtonGroup
+    className="sidebar-choice"
+    size="small"
+    fullWidth
+    exclusive
+    color="primary"
+    value={value}
+    onChange={(event, next) => next !== null && onChange(next)}
+    aria-label={label}
+  >
+    {Object.entries(options).map(([key, text]) => <ToggleButton key={key} value={key}>{text}</ToggleButton>)}
+  </ToggleButtonGroup>
+);
+
+export default function Sidebar({ onNewTest, themeColor, changeThemeColor }) {
+  const [open, setOpen] = useState(false);
   const [recitersOpen, setRecitersOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const showShortcutHints = useShowShortcutHints();
-  const [selectedValue, setSelectedValue] = useState(localStorage.getItem('reciterId') ? localStorage.getItem('reciterId') : 6);
-  const [continuePlayingAudio, setContinuePlayingAudio] = useState(localStorage.getItem('continuePlayingAudio') === 'false' ? false : true);
-  const themeMode = useSettingsStore((state) => state.themeMode);
-  const setThemeMode = useSettingsStore((state) => state.setThemeMode);
-  const autoPlayAudio = useSettingsStore((state) => state.autoPlayAudio);
-  const setAutoPlayAudio = useSettingsStore((state) => state.setAutoPlayAudio);
-  const alwaysHideText = useSettingsStore((state) => state.hideVerse);
-  const setAlwaysHideText = useSettingsStore((state) => state.setHideVerse);
-  const [reciterComponentList, setReciterComponentList] = useState();
-  const [reciterList, setReciterList] = useState([]);
-  const [reciterName, setReciterName] = useState();
-  const [selectedFont, setSelectedFont] = useState(localStorage.getItem('selectedFont') || 'v1');
-  const [randomizeMode, setRandomizeMode] = useState(localStorage.getItem('randomizeMode') || 'byPage');
-
-  useEffect(() => {
-    setReciterNumber(selectedValue);
-  }, [selectedValue]);
-
-  useEffect(() => {
-    renderReciters()
-  }, []);
-
-  const handleFontChange = (event) => {
-    setSelectedFont(event.target.value);
-    localStorage.setItem('selectedFont', event.target.value);
-  };
-
-  const renderReciters = async () => {
-    const reciters = await getReciters();
-    setReciterList(reciters)
-    for (const reciter of reciters) {
-      if (reciter.id == selectedValue) {
-        setReciterName(reciter.reciter_name)
-        break;
-      }
-    }
-      reciters.sort((a, b) => a.id - b.id)
-      const labels = reciters.map((reciter) => (
-        <FormControlLabel
-          key={reciter.id}
-          value={reciter.id}
-          control={<Radio />}
-          label={reciter.style ? `${reciter.reciter_name} (${reciter.style})` : reciter.reciter_name}
-        />
-      ));
-      setReciterComponentList(labels);
-  }
-
-  const handleContinuePlayingChange = (event) => {
-    setContinuePlayingAudio(event.target.checked);
-    localStorage.setItem('continuePlayingAudio', event.target.checked);
-  };
-
-  const handleAutoPlayChange = (event) => {
-    setAutoPlayAudio(event.target.checked);
-  };
-
-  const handleAlwaysHideText = (event) => {
-    setAlwaysHideText(event.target.checked);
-  };
-
-  const handleRandomizeModeChange = (event, newMode) => {
-    if (newMode !== null) {
-      setRandomizeMode(newMode);
-      localStorage.setItem('randomizeMode', newMode);
-    }
-  };
+  const [fontAnchor, setFontAnchor] = useState(null);
+  const { pathname } = useLocation();
+  const preview = useReciterPreview();
+  const settings = useSettingsStore();
+  const reciter = reciters.find((r) => r.id === settings.reciterId) ?? reciters[0];
 
   useKeyboardShortcuts({ '?': () => setShortcutsOpen(true) });
 
-  const list = () => (
-    <Box
-      className="box"
-      style={{display: 'flex', flexDirection: 'column', margin: '15px'}}
-      role="presentation"
-    >
-        {/* <IconButton onClick={handleDrawerClose}>
-            {<ChevronRightIcon />}
-        </IconButton> */}
-        <IconButton onClick={() => setDrawerOpen(false)} style={{position: 'absolute', top: '5px', right: '5px', padding: '5px'}}>
-          <CloseIcon fontSize="medium"/>
-        </IconButton>
-        <h2>Audio:</h2>
-        <FormControlLabel checked={autoPlayAudio} onChange={handleAutoPlayChange} control={<Checkbox />} label="Auto-play audio on randomize" />
-        <FormControlLabel checked={continuePlayingAudio} onChange={handleContinuePlayingChange} control={<Checkbox />} label="Continue playing audio" />
+  const close = () => setOpen(false);
 
-        <div style={{margin: '5px'}}/>
-        <Button variant="outlined" onClick={() => setRecitersOpen(true)}>Reciter: {reciterName}</Button>
-        
-        <Dialog open={recitersOpen} onClose={() => setRecitersOpen(false)}>
-          <DialogTitle>Select Reciter</DialogTitle>
-          <DialogContent>
-            <FormControl>
-              <RadioGroup
-                value={selectedValue}
-                onChange={(event) => {
-                  setSelectedValue(event.target.value);
-                  localStorage.setItem('reciterId', event.target.value)
-                  for (const reciter of reciterList) {
-                    if (reciter.id == event.target.value) {
-                      setReciterName(reciter.reciter_name)
-                      break;
-                    }
-                  }
-                }}
-                name="radio-buttons-group"
-              >
-                {reciterComponentList}
-              </RadioGroup>
-            </FormControl>
-          </DialogContent>
-          <DialogActions>
-            <Button onClick={() => setRecitersOpen(false)}>Close</Button>
-          </DialogActions>
-        </Dialog>
-
-        <h2>Verse:</h2>
-        <FormControlLabel checked={alwaysHideText} onChange={handleAlwaysHideText} control={<Checkbox />} label="Hide verse text" />
-
-        <FormControl fullWidth style={{marginTop: '10px'}} label="Font">
-          <InputLabel id="font-select-label">Font:</InputLabel>
-          <Select
-            labelId="font-select-label"
-            value={selectedFont}
-            onChange={handleFontChange}
-            label="Font:"
-            displayEmpty
-            inputProps={{ 'aria-label': 'Without label' }}
-          >
-            <MenuItem value="v1">King Fahad Complex V1</MenuItem>
-            <MenuItem value="v2">King Fahad Complex V2</MenuItem>
-            <MenuItem value="uthmani">QPC Uthmani Hafs</MenuItem>
-          </Select>
-        </FormControl>
-
-        <h2>Theme:</h2>
-        <Select
-          fullWidth
-          value={themeMode}
-          onChange={(event) => setThemeMode(event.target.value)}
-          inputProps={{ 'aria-label': 'Theme' }}
-        >
-          <MenuItem value="system">System</MenuItem>
-          <MenuItem value="light">Light</MenuItem>
-          <MenuItem value="dark">Dark</MenuItem>
-        </Select>
-
-        <h2>Theme Color:</h2>
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-          {Object.entries(themes).map(([key, theme]) => (
-            <button
-              key={key}
-              onClick={() => changeThemeColor(key)}
-              title={theme.label}
-              style={{
-                width: 32,
-                height: 32,
-                borderRadius: '50%',
-                backgroundColor: theme.swatch,
-                border: themeColor === key ? '3px solid currentColor' : '2px solid transparent',
-                outline: themeColor === key ? '2px solid ' + theme.swatch : 'none',
-                outlineOffset: '2px',
-                cursor: 'pointer',
-                transition: 'outline 0.15s, border 0.15s',
-              }}
-            />
-          ))}
-        </div>
-
-        <h2>Randomizer:</h2>
-          <ToggleButtonGroup
-            value={randomizeMode}
-            exclusive
-            onChange={handleRandomizeModeChange}
-            aria-label="randomize mode"
-            size="small"
-          >
-          <Tooltip title="Pick a random page, then a verse on it (Recommended)" enterTouchDelay={0} leaveTouchDelay={2000} arrow>
-            <ToggleButton value="byPage" aria-label="by page">By Page</ToggleButton>
-          </Tooltip>
-          <Tooltip title="Pick any verse in the range with equal probability. Pages with more verses are more likely." enterTouchDelay={0} leaveTouchDelay={2000} arrow>
-            <ToggleButton value="byVerse" aria-label="by verse">By Verse</ToggleButton>
-          </Tooltip>
-        </ToggleButtonGroup>
-
-        <h2>Test:</h2>
-        <Button variant="outlined" style={{top: '0px'}} onClick={() => {setDrawerOpen(false); showResultsPage();}}>Test Results</Button>
-
-        {showShortcutHints && <>
-          <h2>Help:</h2>
-          <Button variant="outlined" onClick={() => setShortcutsOpen(true)}>Keyboard shortcuts</Button>
-        </>}
-    </Box>
+  const pageLink = (to, label, Icon) => (
+    <Link to={to} onClick={close} className="sidebar-link" aria-current={pathname === to ? 'page' : undefined}>
+      <Icon />{label}
+    </Link>
   );
 
   return (
-    <div>
-      <Button onClick={() => setDrawerOpen(true)}>{<SettingsIcon/>}</Button>
+    <>
+      <IconButton color="primary" onClick={() => setOpen(true)} aria-label="Menu and settings" sx={{ ml: 1 }}>
+        <MenuIcon />
+      </IconButton>
       <SwipeableDrawer
         anchor="right"
-        open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
-        onOpen={() => setDrawerOpen(true)}>
-            {list()}
+        open={open}
+        onClose={close}
+        onOpen={() => setOpen(true)}
+        PaperProps={{ className: 'sidebar', role: 'dialog', 'aria-label': 'Menu and settings' }}
+      >
+        <div className="sidebar-header">
+          <span>Test Quran</span>
+          <IconButton onClick={close} aria-label="Close menu" edge="end"><CloseIcon /></IconButton>
+        </div>
+
+        <nav aria-label="Pages">
+          {pageLink('/', 'Practice', MenuBookIcon)}
+          <button type="button" className="sidebar-link" onClick={() => { close(); onNewTest(); }}>
+            <ChecklistIcon />New test
+          </button>
+          {pageLink('/testresults', 'Results', BarChartIcon)}
+        </nav>
+
+        <Section title="Listening">
+          <div className="sidebar-row">
+            <button type="button" className="sidebar-open" onClick={() => setRecitersOpen(true)}>
+              <span className="sidebar-label">Reciter<small>{reciterLabel(reciter)}</small></span>
+              <ChevronRightIcon />
+            </button>
+          </div>
+          <SwitchRow label="Play each new verse" checked={settings.autoPlayAudio} onChange={settings.setAutoPlayAudio} />
+          <SwitchRow label="Carry on to the next verse" checked={settings.continuePlayingAudio} onChange={settings.setContinuePlayingAudio} />
+        </Section>
+
+        <Section title="Reading">
+          <SwitchRow label="Hide verse until tapped" checked={settings.hideVerse} onChange={settings.setHideVerse} />
+          <div className="sidebar-row">
+            <button type="button" className="sidebar-open" aria-haspopup="menu" onClick={(event) => setFontAnchor(event.currentTarget)}>
+              <span className="sidebar-label">Font<small>{FONTS[settings.font]}</small></span>
+              <ChevronRightIcon />
+            </button>
+          </div>
+          <div className="sidebar-row">
+            <span className="sidebar-label">Text size</span>
+            <span className="sidebar-size" aria-hidden="true">A</span>
+            <Slider size="small" min={1} max={5} step={1} marks value={settings.textSize}
+              onChange={(event, size) => settings.setTextSize(size)} aria-label="Text size" sx={{ width: 120 }} />
+            <span className="sidebar-size large" aria-hidden="true">A</span>
+          </div>
+        </Section>
+
+        <Section title="Picking verses">
+          <Choice label="Picking verses" value={settings.randomizeMode} onChange={settings.setRandomizeMode}
+            options={{ byPage: 'Even by page', byVerse: 'Any verse' }} />
+          <small>{RANDOMIZE_HINTS[settings.randomizeMode]}</small>
+        </Section>
+
+        <Section title="Appearance">
+          <Choice label="Theme" value={settings.themeMode} onChange={settings.setThemeMode}
+            options={{ system: 'System', light: 'Light', dark: 'Dark' }} />
+          <div className="sidebar-colours" role="group" aria-label="Theme colour">
+            {Object.entries(themes).map(([key, theme]) => (
+              <button key={key} type="button" title={theme.label} aria-label={theme.label} aria-pressed={themeColor === key}
+                style={{ backgroundColor: theme.swatch }} onClick={() => changeThemeColor(key)}>
+                {themeColor === key && <CheckIcon fontSize="small" />}
+              </button>
+            ))}
+          </div>
+        </Section>
+
+        <footer className="sidebar-footer">
+          <Link to="/about" onClick={close}>About</Link>
+          <a href="https://forms.gle/o4oxGsqGaBUqaWqi8" target="_blank" rel="noreferrer">Send feedback</a>
+          {showShortcutHints && <button type="button" onClick={() => setShortcutsOpen(true)}>Keyboard shortcuts</button>}
+        </footer>
       </SwipeableDrawer>
+
+      <Menu anchorEl={fontAnchor} open={!!fontAnchor} onClose={() => setFontAnchor(null)}>
+        {Object.entries(FONTS).map(([key, name]) => (
+          <MenuItem key={key} selected={settings.font === key} onClick={() => { settings.setFont(key); setFontAnchor(null); }}>
+            {name}
+          </MenuItem>
+        ))}
+      </Menu>
+      <ReciterDialog open={recitersOpen} onClose={() => { preview.stop(); setRecitersOpen(false); }}
+        reciters={reciters} value={reciter.id} onChange={settings.setReciterId} preview={preview} />
       <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
-    </div>
+    </>
   );
 }

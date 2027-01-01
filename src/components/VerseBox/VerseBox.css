@@ -25,12 +25,34 @@
     background-color: var(--accent-selection-bg, rgba(107, 127, 94, 0.04));
   }
 
-  #expand-div {
-    position: absolute;
-    left: 100%
+  /* equal outer columns keep the expand button centred without it ever covering the others */
+  .verse-buttons {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
   }
 
-  
+  .verse-buttons-start {
+    display: flex;
+  }
+
+  .verse-buttons-end {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .verse-buttons button {
+    border-radius: 24px;
+    white-space: nowrap;
+  }
+
+  .verse-reference {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--accent-link);
+    padding-bottom: 4px;
+  }
+
   @media (max-width: 1224px) {
     .verse-container {
       width: 85%;
@@ -44,7 +66,15 @@
     }
 
     /* make buttons less wide in mobile */
-    .verse-container button {
-      min-width: 50px !important;
+    .verse-buttons button {
+      min-width: 44px;
+      min-height: 44px;
+      padding-left: 0;
+      padding-right: 0;
+    }
+
+    .verse-buttons #expand-button {
+      min-width: 56px;
+      min-height: 36px;
     }
   }

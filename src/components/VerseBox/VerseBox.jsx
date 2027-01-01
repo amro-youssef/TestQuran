@@ -1,8 +1,9 @@
 /* eslint-disable eqeqeq */
 import {React, useState, useEffect, useRef} from 'react';
 import { Button } from '@mui/material';
-import {getChapterName} from '../../backend.js'
+import useMediaQuery from '@mui/material/useMediaQuery';
 import VisibilityIcon from '@mui/icons-material/Visibility';
+import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import VolumeUp from '@mui/icons-material/VolumeUp';
@@ -16,29 +17,25 @@ import PropTypes from 'prop-types';
 import Verse from '../Verse/Verse.jsx';
 import QuranPageDialog from '../QuranPageDialog/QuranPageDialog.jsx';
 import ShortcutTooltip from '../ShortcutTooltip/ShortcutTooltip.jsx';
+import { chapterName } from '../VerseSelector/selection.js';
 import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts.js';
 import './VerseBox.css';
 import { useSettingsStore, selectDarkMode } from '../../store/useSettingsStore.js';
 import { useQuranStore } from '../../store/useQuranStore.js';
 
 const VerseBox = (props) => {
-    let {verseText, readMorePressed, chapterNumber, chapterName, verseNumber, viewVerseNumber,
+    let {verseText, readMorePressed, chapterNumber, verseNumber, viewVerseNumber,
          onViewVerseNumberChange, playAudio, versePlaying, showAudioButton, hideVerse, onReveal } = props;
 
+    // on small screens the surah and verse number get their own line, as there's no room among the buttons
+    const compact = useMediaQuery('(max-width:800px)');
+    const verseReference = chapterNumber ? `${chapterNumber}:${verseNumber} ${chapterName(chapterNumber)}` : '';
     const darkMode = useSettingsStore(selectDarkMode);
     const [verse, setVerse] = useState(verseText);
     const [showImageDialog, setShowImageDialog] = useState(false);
-    const [buttonText, setButtonText] = useState(<VisibilityIcon />);
     const [expandIcon, setExpandIcon] = useState(<ExpandMoreIcon />);
     const [expanded, setExpanded] = useState(false);
     const [verseStrength, setVerseStrength] = useState(null); // null, 'strong', or 'weak'
-
-    const showVerseNumber = async () => {
-        if (!chapterName) {
-            chapterName = await getChapterName(chapterNumber);
-        }
-        setButtonText(`${chapterNumber}:${verseNumber}\n${chapterName}`);
-    }
 
     const handleImageDialogOpen = () => {
         setShowImageDialog(true);
@@ -47,10 +44,6 @@ const VerseBox = (props) => {
     const handleImageDialogClose = () => {
         setShowImageDialog(false);
     };
-
-    const hideVerseNumber = () => {
-        setButtonText(<VisibilityIcon />);
-    }
 
     const toggleExpandIcon = () => {
         setExpanded(!expanded);
@@ -76,14 +69,6 @@ const VerseBox = (props) => {
 
 
     useEffect(() => {
-        if (viewVerseNumber) {
-            showVerseNumber();
-        } else {
-            hideVerseNumber();
-        }
-    }, [viewVerseNumber]);
-
-    useEffect(() => {
         if (expanded) {
             setExpandIcon(<ExpandLessIcon/>);
         }
@@ -97,19 +82,6 @@ const VerseBox = (props) => {
         setExpanded(false);
         setVerseStrength(null);
     }, [verseText])
-
-    const [leftPosition, setLeftPosition] = useState('50%');
-
-    // ensures expand button remains central in respect to its parent div
-    useEffect(() => {
-        setTimeout(() => {
-            const expandDiv = document.getElementById('expand-div');
-            if (expandDiv) {
-                const newPosition = `calc(50% - ${expandDiv.clientWidth / 2}px)`;
-                setLeftPosition(newPosition);
-            }
-        }, 100)
-    }, []);
 
     let divRef = useRef();
     // scrolls to make the verse playing in the centre of the screen
@@ -126,88 +98,66 @@ const VerseBox = (props) => {
         }
     }, [versePlaying])
 
-    const expandDivStyle = {
-        position: 'absolute',
-        left: leftPosition,
-    };
-
     const isVersePlaying = () => {
         return versePlaying && versePlaying.chapterNumber == chapterNumber && versePlaying.verseNumber == verseNumber
     }
 
     return (
         <div ref={divRef} className={`verse-container ${isVersePlaying() ? 'selected': ''} ${darkMode ? 'dark' : 'light'}`}>
-            <Verse verseText={verseText} hideVerse={hideVerse} onReveal={onReveal} chapterNumber={chapterNumber} verseNumber={verseNumber} />
-            <div style={{display: 'flex', flexDirection: 'row', margin: '0 auto', justifyContent: 'space-between'}}>
-                <div style = {{display: 'flex', flexDirection: 'row'}} id="left-div">
-                    {/* <InfoButton/> */}
+            <Verse hideVerse={hideVerse} onReveal={onReveal} chapterNumber={chapterNumber} verseNumber={verseNumber} />
+            {compact && viewVerseNumber && <div className="verse-reference">{verseReference}</div>}
+            <div className="verse-buttons">
+                <div className="verse-buttons-start">
                     <Button
-                        size="medium"
-                        style={{display: 'flex', justifyContent: 'flex-start', textOverflow: 'ellipsis', whiteSpace: 'nowrap', overflow: 'hidden', maxWidth: '38vw'}}
                         onClick={onViewVerseNumberChange}
-                        sx={{ borderRadius: 24}}
-                        id="verse-number">
-                            {buttonText}
+                        id="verse-number"
+                        aria-label={viewVerseNumber ? `Hide surah and verse number, ${verseReference}` : 'Show surah and verse number'}
+                    >
+                        {!viewVerseNumber ? <VisibilityIcon /> : compact ? <VisibilityOffIcon /> : verseReference}
                     </Button>
                     <Button
                         size="small"
-                        style={{display: 'flex', justifyContent: 'flex-start'}}
-                        sx={{ borderRadius: 14 }}
                         id="strength-button"
+                        aria-label="I know this verse"
+                        aria-pressed={verseStrength === 'strong'}
                         onClick={() => onStrengthChange('strong')}
                     >
                         {verseStrength === 'strong' ? <ThumbUpAltIcon/> : <ThumbUpOffAltIcon/>}
                     </Button>
                     <Button
                         size="small"
-                        style={{display: 'flex', justifyContent: 'flex-start'}}
-                        sx={{ borderRadius: 24 }}
                         id="weakness-button"
+                        aria-label="This verse needs work"
+                        aria-pressed={verseStrength === 'weak'}
                         onClick={() => onStrengthChange('weak')}
                     >
                         {verseStrength === 'weak' ? <ThumbDownAltIcon/> : <ThumbDownOffAltIcon/>}
                     </Button>
                 </div>
-                {/* <div style={expandDivStyle} id="expand-div"> */}
-                <div style={{ position: 'absolute', left: leftPosition }} id="expand-div">
+                <div>
                     {verse && readMorePressed ? (
                         <ShortcutTooltip title="Show or hide the next verses (E)">
                         <Button
-                            onClick={expandButtonPressed} 
-                            variant="outlined" 
+                            onClick={expandButtonPressed}
+                            variant="outlined"
                             id="expand-button"
-                            style = {{display: 'flex', justifyContent: 'center'}}
-                            sx={ { borderRadius: 24 }}>
-                                {expandIcon}
+                            aria-label={expanded ? 'Hide the next verses' : 'Show the next verses'}
+                        >
+                            {expandIcon}
                         </Button>
                         </ShortcutTooltip>
-                    ) : <></>}
+                    ) : null}
                 </div>
-                
-
-                <div style={{ display: 'flex', flexDirection: 'row' }} id="right-div">
-                {showAudioButton !== false ? 
-                    (<Button
-                        size="medium"
-                        style={{display: 'flex', justifyContent: 'flex-start'}}
-                        sx={{ borderRadius: 24 }}
-                        id="audio"
-                        onClick={() => {
-                            playAudio(chapterNumber, verseNumber)
-                        }}
-                    >
-                        {<VolumeUp/>}
-                    </Button>) : <div></div>}
-                    <Button
-                        size="medium"
-                        style={{ display: 'flex', justifyContent: 'flex-start' }}
-                        sx={{ borderRadius: 24 }}
-                        onClick={handleImageDialogOpen}
-                    >
+                <div className="verse-buttons-end">
+                    {showAudioButton !== false && (
+                        <Button id="audio" aria-label="Play this verse" onClick={() => playAudio(chapterNumber, verseNumber)}>
+                            <VolumeUp/>
+                        </Button>
+                    )}
+                    <Button aria-label="Show the mushaf page" onClick={handleImageDialogOpen}>
                         <ArticleIcon/>
                     </Button>
                 </div>
-                
             </div>
             <QuranPageDialog
                 open={showImageDialog}
@@ -223,13 +173,12 @@ VerseBox.propTypes = {
     verseText: PropTypes.string,
     readMorePressed: PropTypes.func,
     chapterNumber: PropTypes.number,
-    chapterName: PropTypes.string,
     verseNumber: PropTypes.number,
     viewVerseNumber: PropTypes.bool,
     onViewVerseNumberChange: PropTypes.func,
     playAudio: PropTypes.func,
     allowHideVerse: PropTypes.bool,
-    versePlaying: PropTypes.bool,
+    versePlaying: PropTypes.oneOfType([PropTypes.bool, PropTypes.object]),
     showAudioButton: PropTypes.bool,
     hideVerse: PropTypes.bool,
     onReveal: PropTypes.func

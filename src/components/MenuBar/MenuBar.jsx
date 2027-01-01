@@ -14,7 +14,6 @@ import Typography from '@mui/material/Typography';
 import Button from '@mui/material/Button';
 import Slide from '@mui/material/Slide';
 import Sidebar from '../Sidebar/Sidebar';
-import { DarkModeSwitch } from 'react-toggle-dark-mode';
 import { Link } from 'react-router-dom';
 
 const drawerWidth = 240;
@@ -39,7 +38,7 @@ function HideOnScroll(props) {
 }
 
 export default function MenuBar(props ) {
-  const {testPressed, darkMode, toggleDarkMode, setReciterNumber, isHomePage, goHome, showResultsPage, themeColor, changeThemeColor} = props;
+  const {testPressed, darkMode, isHomePage, goHome, onNewTest, themeColor, changeThemeColor} = props;
   const { window } = props;
   const [mobileOpen, setMobileOpen] = React.useState(false);
 
@@ -84,14 +83,8 @@ export default function MenuBar(props ) {
               </Typography>
             </Box>
             <div style={{display: 'flex', justifyContent: 'right'}}>
-              <DarkModeSwitch
-                checked={darkMode}
-                onChange={toggleDarkMode}
-                style={{display: 'flex', marginRight: "20px", marginTop: "6px"}}
-              />
-
               <Button variant="outlined" onClick={isHomePage ? testPressed : goHome}>{isHomePage ? 'Test' : 'Home'}</Button>
-              <Sidebar setReciterNumber={(num) => {setReciterNumber(num)}} showResultsPage={showResultsPage} themeColor={themeColor} changeThemeColor={changeThemeColor}/>
+              <Sidebar onNewTest={onNewTest} themeColor={themeColor} changeThemeColor={changeThemeColor}/>
             </div>
 
           </Toolbar>
