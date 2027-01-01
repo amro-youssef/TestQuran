@@ -3,6 +3,7 @@
     border-top: 1px solid #ddd8cf;
     border-bottom: 1px solid #ddd8cf;
     width: 77%;
+    line-height: 1.6;
     flex-grow: 1;
     /* background-color: #e9f2f5; */
   }
