@@ -159,15 +159,23 @@ label.sidebar-row {
 
 .sidebar-footer {
   display: flex;
-  gap: 24px;
+  flex-wrap: wrap;
+  gap: 10px 24px;
   margin-top: 18px;
   padding-top: 16px;
   border-top: 1px solid var(--sidebar-line);
   font-size: 14px;
 }
 
-.sidebar-footer a {
+.sidebar-footer a,
+.sidebar-footer button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
   color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
   opacity: 0.8;
 }
 

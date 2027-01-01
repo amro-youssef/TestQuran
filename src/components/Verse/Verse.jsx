@@ -6,17 +6,14 @@ import VisibilityIcon from '@mui/icons-material/Visibility';
 import { useSettingsStore, selectDarkMode } from '../../store/useSettingsStore.js';
 import './Verse.css';
 
-const Verse = ({ verseText, hideVerse, chapterNumber, verseNumber }) => {
-    // which verse the user has revealed; derived during render (not in an effect) so a new
-    // verse in hide mode is never painted readable for a frame before the blur applies
-    const [revealedVerse, setRevealedVerse] = useState(null);
-    const isContentHidden = hideVerse === true && revealedVerse !== verseText;
+const Verse = ({ hideVerse, onReveal, chapterNumber, verseNumber }) => {
+    const isContentHidden = hideVerse === true;
     const isDark = useSettingsStore(selectDarkMode);
     const font = useSettingsStore((state) => state.font);
     const [shown, setShown] = useState(null); // { chapterNumber, verseNumber, text, fontFamily, style }
 
     const makeContentVisibile = () => {
-        setRevealedVerse(verseText);
+        if (isContentHidden) onReveal?.();
     };
 
     // credit to https://github.com/AShaaban0109/QuranType for this function
@@ -82,11 +79,6 @@ const Verse = ({ verseText, hideVerse, chapterNumber, verseNumber }) => {
         return () => { cancelled = true; };
     }, [chapterNumber, verseNumber, font]);
 
-    // switching hide mode back on hides the current verse again
-    useEffect(() => {
-        if (hideVerse) setRevealedVerse(null);
-    }, [hideVerse]);
-
     // a font change keeps the verse in its old font until the new one is ready
     if (!shown || shown.chapterNumber !== chapterNumber || shown.verseNumber !== verseNumber) {
         return <div >Loading...</div>;
@@ -113,7 +105,7 @@ const Verse = ({ verseText, hideVerse, chapterNumber, verseNumber }) => {
                 {shown.text}
             </div>
             {/* kept mounted so it can fade out as the verse is revealed */}
-            {hideVerse && (
+            {hideVerse !== undefined && (
                 <div className="reveal-hint" dir="ltr" aria-hidden={!isContentHidden}>
                     <VisibilityIcon sx={{ fontSize: 18 }} />
                     <span>Tap to reveal</span>
@@ -124,8 +116,8 @@ const Verse = ({ verseText, hideVerse, chapterNumber, verseNumber }) => {
 }
 
 Verse.propTypes = {
-    verseText: PropTypes.string,
-    hideVerse: PropTypes.bool
+    hideVerse: PropTypes.bool,
+    onReveal: PropTypes.func
 }
 
 export default Verse;

@@ -20,6 +20,8 @@ import useReciterPreview from './useReciterPreview.js';
 import { reciters, reciterLabel } from './reciters.js';
 import themes from '../../themes.js';
 import { useSettingsStore } from '../../store/useSettingsStore.js';
+import ShortcutsDialog from '../../dialogs/ShortcutsDialog/ShortcutsDialog.jsx';
+import { useKeyboardShortcuts, useShowShortcutHints } from '../../hooks/useKeyboardShortcuts.js';
 import './Sidebar.css';
 
 const FONTS = {
@@ -66,11 +68,15 @@ const Choice = ({ label, value, onChange, options }) => (
 export default function Sidebar({ onNewTest, themeColor, changeThemeColor }) {
   const [open, setOpen] = useState(false);
   const [recitersOpen, setRecitersOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const showShortcutHints = useShowShortcutHints();
   const [fontAnchor, setFontAnchor] = useState(null);
   const { pathname } = useLocation();
   const preview = useReciterPreview();
   const settings = useSettingsStore();
   const reciter = reciters.find((r) => r.id === settings.reciterId) ?? reciters[0];
+
+  useKeyboardShortcuts({ '?': () => setShortcutsOpen(true) });
 
   const close = () => setOpen(false);
 
@@ -155,6 +161,7 @@ export default function Sidebar({ onNewTest, themeColor, changeThemeColor }) {
         <footer className="sidebar-footer">
           <Link to="/about" onClick={close}>About</Link>
           <a href="https://forms.gle/o4oxGsqGaBUqaWqi8" target="_blank" rel="noreferrer">Send feedback</a>
+          {showShortcutHints && <button type="button" onClick={() => setShortcutsOpen(true)}>Keyboard shortcuts</button>}
         </footer>
       </SwipeableDrawer>
 
@@ -167,6 +174,7 @@ export default function Sidebar({ onNewTest, themeColor, changeThemeColor }) {
       </Menu>
       <ReciterDialog open={recitersOpen} onClose={() => { preview.stop(); setRecitersOpen(false); }}
         reciters={reciters} value={reciter.id} onChange={settings.setReciterId} preview={preview} />
+      <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
     </>
   );
 }

@@ -7,6 +7,8 @@ import VerseBox from '../../components/VerseBox/VerseBox.jsx';
 import DoneIcon from '@mui/icons-material/Done';
 import CloseIcon from '@mui/icons-material/Close';
 import { getVerseTextOfFont, formatDuration } from '../../utils.js';
+import ShortcutTooltip from '../../components/ShortcutTooltip/ShortcutTooltip.jsx';
+import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts.js';
 import './Test.css';
 import TestResultDialog from '../../dialogs/TestResultDialog/TestResultDialog.jsx';
 import { useSearchParams, useNavigate } from 'react-router-dom'
@@ -261,6 +263,12 @@ const Test = () => {
       setShowOtherVerses(!showOtherVerses);
     }
 
+    useKeyboardShortcuts({
+      1: showOtherVerses && (() => setCorrectSelected(false)),
+      2: showOtherVerses && (() => setCorrectSelected(true)),
+      Enter: showOtherVerses && answered && nextQuestionPressed,
+    });
+
     return (
       <div className="App">
         {/* <h1>Memorization Test</h1> */}
@@ -349,52 +357,60 @@ const Test = () => {
                 <p className="question-text">Were you correct?</p>
 
                 <div className="bottom-group">
-                  <Button
-                    variant="contained"
-                    className="answer-button"
-                    aria-label="Correct"
-                    aria-pressed={correctSelected === true}
-                    style={{
-                      backgroundColor:
-                        correctSelected === false ? "#E0E0E0" : "#3de33d",
-                    }}
-                    onClick={() => setCorrectSelected(true)}
-                  >
-                    <DoneIcon />
-                  </Button>
+                  <ShortcutTooltip title="Right (2)">
+                    <Button
+                      variant="contained"
+                      className="answer-button"
+                      aria-label="Correct"
+                      aria-pressed={correctSelected === true}
+                      style={{
+                        backgroundColor:
+                          correctSelected === false ? "#E0E0E0" : "#3de33d",
+                      }}
+                      onClick={() => setCorrectSelected(true)}
+                    >
+                      <DoneIcon />
+                    </Button>
+                  </ShortcutTooltip>
 
-                  <Button
-                    variant="contained"
-                    className="answer-button"
-                    aria-label="Incorrect"
-                    aria-pressed={correctSelected === false}
-                    style={{
-                      backgroundColor:
-                        correctSelected === true ? "#E0E0E0" : "#fc4242",
-                    }}
-                    onClick={() => setCorrectSelected(false)}
-                  >
-                    <CloseIcon />
-                  </Button>
+                  <ShortcutTooltip title="Wrong (1)">
+                    <Button
+                      variant="contained"
+                      className="answer-button"
+                      aria-label="Incorrect"
+                      aria-pressed={correctSelected === false}
+                      style={{
+                        backgroundColor:
+                          correctSelected === true ? "#E0E0E0" : "#fc4242",
+                      }}
+                      onClick={() => setCorrectSelected(false)}
+                    >
+                      <CloseIcon />
+                    </Button>
+                  </ShortcutTooltip>
                 </div>
 
                 <div className="bottom-group">
                   {!isLastQuestion && (
+                    <ShortcutTooltip title="Next question (Enter)">
+                      <Button
+                        variant="contained"
+                        onClick={nextQuestionPressed}
+                        disabled={!answered}
+                      >
+                        Next Question
+                      </Button>
+                    </ShortcutTooltip>
+                  )}
+                  <ShortcutTooltip title={isLastQuestion ? "Finish the test (Enter)" : "Finish the test now"}>
                     <Button
                       variant="contained"
-                      onClick={nextQuestionPressed}
+                      onClick={isLastQuestion ? nextQuestionPressed : endTestEarly}
                       disabled={!answered}
                     >
-                      Next Question
+                      End Quiz
                     </Button>
-                  )}
-                  <Button
-                    variant="contained"
-                    onClick={isLastQuestion ? nextQuestionPressed : endTestEarly}
-                    disabled={!answered}
-                  >
-                    End Quiz
-                  </Button>
+                  </ShortcutTooltip>
                 </div>
               </div>
             ) : (

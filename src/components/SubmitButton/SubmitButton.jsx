@@ -1,11 +1,12 @@
 import { Button } from '@mui/material';
 import React from 'react';
 import CircularProgress from '@mui/material/CircularProgress';
+import ShortcutTooltip from '../ShortcutTooltip/ShortcutTooltip.jsx';
 
 const SubmitButton = ( {onClick, loading, disabled} ) => {
 
     return (
-        
+        <ShortcutTooltip title="New random verse (Enter)">
         <Button
             size="medium"
             variant="contained"
@@ -16,6 +17,7 @@ const SubmitButton = ( {onClick, loading, disabled} ) => {
         >
             {loading ? <CircularProgress width={32}/> : "Randomize"}
         </Button>
+        </ShortcutTooltip>
     )
 }
 
