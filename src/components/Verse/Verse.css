@@ -110,7 +110,7 @@
   @media (min-width: 1024px) {
     .verse {
         /* font-size: 4.5vh; */
-        font-size: 36px;
+        font-size: calc(36px * var(--verse-scale, 1));
     }
 
     .verseText {
@@ -121,7 +121,7 @@
 /* for ultrawide screens */
 @media (min-width: 1600px) {
   .verse {
-    font-size: 40px;
+    font-size: calc(40px * var(--verse-scale, 1));
     /* min-width: 90% */
   }
 
@@ -133,7 +133,7 @@
 /* mainly used to account for when website is opened horizontally on mobile */
 @media (max-width: 1024px) {
     .verse {
-      font-size: max(3.5vw, 3.5vh) ;
+      font-size: calc(max(3.5vw, 3.5vh) * var(--verse-scale, 1));
     }
 
     .verseText {
@@ -143,7 +143,7 @@
 
 @media (max-width: 600px) {
   .verse {
-    font-size: 4vh;
+    font-size: calc(4vh * var(--verse-scale, 1));
   }
 
   .verseText {

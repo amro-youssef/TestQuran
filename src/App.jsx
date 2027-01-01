@@ -15,14 +15,12 @@ import CssBaseline from '@mui/material/CssBaseline'
 import themes from './themes.js'
 import Journal from './pages/Journal/Journal.jsx';
 import ClassPage from './pages/Class/ClassPage.jsx';
-import { useSettingsStore, selectDarkMode } from './store/useSettingsStore.js';
+import { useSettingsStore, selectDarkMode, TEXT_SIZES } from './store/useSettingsStore.js';
 
 const App = () => { 
   const [testDialog, setTestDialog] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
-
-  const [reciterNumber, setReciterNumber] = useState(1);
 
 //   function generateFontFaces(count) {
 //     const style = document.createElement('style');
@@ -57,8 +55,11 @@ const App = () => {
 // generateFontFaces(604);
 
   const darkMode = useSettingsStore(selectDarkMode);
-  const setThemeMode = useSettingsStore((state) => state.setThemeMode);
   const [themeColor, setThemeColor] = useState(localStorage.getItem("themeColor") || "blue");
+
+  // class pages are home pages too, so the bar offers Test rather than Home
+  const isHomePage = location.pathname === '/' || location.pathname.startsWith('/icm2025');
+  const textSize = useSettingsStore((state) => state.textSize);
 
   const currentAccent = themes[themeColor] || themes.blue;
   const accent = darkMode ? currentAccent.dark : currentAccent.light;
@@ -72,6 +73,10 @@ const App = () => {
     root.style.setProperty('--accent-selection-bg', accent.selectionBg);
   }, [accent]);
 
+  useEffect(() => {
+    document.documentElement.style.setProperty('--verse-scale', TEXT_SIZES[textSize] ?? 1);
+  }, [textSize]);
+
     const darkTheme = createTheme({ 
         palette: { 
             mode: darkMode ? 'dark' : 'light',
@@ -83,9 +88,6 @@ const App = () => {
             },
         }, 
     }); 
-    const toggleDarkMode = (checked) => {
-      setThemeMode(checked ? 'dark' : 'light');
-    };
     const changeThemeColor = (color) => {
       setThemeColor(color);
       localStorage.setItem("themeColor", color);
@@ -100,17 +102,18 @@ const App = () => {
 
       <MenuBar 
         testPressed={() => setTestDialog(true)}
-        // class pages are home pages too, so the bar offers Test rather than Home
-        isHomePage={location.pathname === '/' || location.pathname.startsWith('/icm2025')}
+        isHomePage={isHomePage}
         goHome={() => {
           setTestDialog(false);
           navigate('/');
         }}
         style={{height: '10vh'}}
-        toggleDarkMode={toggleDarkMode} 
         darkMode={darkMode} 
-        setReciterNumber={setReciterNumber}
-        showResultsPage={() => {navigate('/testresults')}}
+        onNewTest={() => {
+          // the test dialog lives on the home page and class pages
+          if (!isHomePage) navigate('/');
+          setTestDialog(true);
+        }}
         themeColor={themeColor}
         changeThemeColor={changeThemeColor}
         >
@@ -119,7 +122,7 @@ const App = () => {
       <Routes>
         <Route path="/" element={
           <>
-            <Home style={{marginTop: '50px'}} className="App" testPressed={() => setTestDialog(true)} reciterNumber={reciterNumber}/> 
+            <Home style={{marginTop: '50px'}} className="App" testPressed={() => setTestDialog(true)} /> 
             {testDialog ? 
               <TestDialog
                 open={true} 
@@ -154,7 +157,7 @@ const App = () => {
           <Journal />
         } />
         <Route path="/icm2025" element={
-          <ClassPage classId="icm2025" reciterNumber={reciterNumber}
+          <ClassPage classId="icm2025"
             testDialogOpen={testDialog} closeTestDialog={() => setTestDialog(false)} />
         } />
       </Routes>

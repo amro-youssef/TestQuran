@@ -76,12 +76,11 @@ const AudioBar = ({ audioFile, audioLoading, incrementVerseAudio, decrementVerse
     };
   }, []);
 
-  const [volume, setVolume] = useState(40);
-  const volumeChangeHandler = (e) => {
-    const volume = e.target.value;
-    setVolume(volume);
+  const volume = useSettingsStore((state) => state.volume);
+  const setVolume = useSettingsStore((state) => state.setVolume);
+  useEffect(() => {
     audioRef.current.volume = volume / 100;
-  };
+  }, [volume]);
 
   const [time, setTime] = useState(0);
   const timelineChangeHandler = (e) => {
@@ -93,7 +92,7 @@ const AudioBar = ({ audioFile, audioLoading, incrementVerseAudio, decrementVerse
   };
 
   const onEndedHandler = () => {
-    if (localStorage.getItem('continuePlayingAudio') === null || localStorage.getItem('continuePlayingAudio') === "true") {
+    if (useSettingsStore.getState().continuePlayingAudio) {
       incrementVerseAudio();
       return;
     }
@@ -144,6 +143,8 @@ const AudioBar = ({ audioFile, audioLoading, incrementVerseAudio, decrementVerse
         <audio
           ref={audioRef}
           src={audioFile}
+          onPlay={() => setPlaying(true)}
+          onPause={() => !audioRef.current?.ended && setPlaying(false)}
           onEnded={onEndedHandler}
           onTimeUpdate={onTimeUpdateHandler} />
 
@@ -204,7 +205,7 @@ const AudioBar = ({ audioFile, audioLoading, incrementVerseAudio, decrementVerse
             {!windowSmall && <>
               <div style={{ width: '20px' }}></div>
               <VolumeDown color="inherit" />
-              <Slider aria-label="Volume" value={volume} onChange={volumeChangeHandler} sx={{ width: 150 }} className="volume-slider" />
+              <Slider aria-label="Volume" value={volume} onChange={(e) => setVolume(e.target.value)} sx={{ width: 150 }} className="volume-slider" />
               <VolumeUp color="inherit" />
             </>}
           </>

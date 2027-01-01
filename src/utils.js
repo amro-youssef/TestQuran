@@ -13,6 +13,18 @@ const getVerseTextOfFont = async (chapterNumber, verseNumber) => {
 }
 }
 
+// some recitations come back as full addresses (//host/path), the rest as paths on verses.quran.com
+const playableAudioUrl = (url) => url.startsWith('//') ? url : `https://verses.quran.com/${url}`;
+
+/** Milliseconds as HH:MM:SS */
+const formatDuration = (ms) => {
+    if (!Number.isFinite(ms)) return '';
+    const seconds = Math.floor(ms / 1000);
+    return [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
+        .map(part => String(part).padStart(2, '0'))
+        .join(':');
+};
+
 const loadFont = (version, pageNumber) => {
     return new Promise((resolve, reject) => {
       const fontFace = new FontFace(
@@ -36,4 +48,4 @@ const isMobileOrTablet = () => {
   return check;
 }
 
-export {getVerseTextOfFont, loadFont, isMobileOrTablet};
+export {getVerseTextOfFont, playableAudioUrl, formatDuration, loadFont, isMobileOrTablet};

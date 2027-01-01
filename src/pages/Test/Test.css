@@ -2,12 +2,32 @@
     display: flex;
     justify-content: center; /* Horizontally center */
     align-items: center; /* Vertically center */
-    
-    margin: auto;
-    /* position: fixed; */
-    left: 0;
-    bottom: 5px;
-    width: 100%;
+    gap: 16px 20px;
+    padding: 24px 16px 48px;
+}
+
+.bottom-group {
+    display: flex;
+    gap: 16px;
+}
+
+.bottom-div .answer-button {
+    flex: none;
+    width: 48px;
+    height: 48px;
+    min-width: 0;
+    border-radius: 50%;
+}
+
+/* the question, the answers and the next step each get their own line on phones */
+@media (max-width: 600px) {
+    .bottom-div {
+        flex-direction: column;
+    }
+
+    .bottom-div .question-text {
+        margin: 0;
+    }
 }
 
 .question-text {

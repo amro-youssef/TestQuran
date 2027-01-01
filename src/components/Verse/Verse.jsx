@@ -1,6 +1,6 @@
 import {React, useState, useEffect, Suspense} from 'react';
 import PropTypes from 'prop-types';
-import { getV1PageNumber, getV2PageNumber } from '../../backend';
+import { getV1PageNumber, getV2PageNumber, getVerseText, getVerseV1Glyph, getVerseV2Glyph } from '../../backend';
 import { fontCache } from './fontCache';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import { useSettingsStore, selectDarkMode } from '../../store/useSettingsStore.js';
@@ -11,11 +11,9 @@ const Verse = ({ verseText, hideVerse, chapterNumber, verseNumber }) => {
     // verse in hide mode is never painted readable for a frame before the blur applies
     const [revealedVerse, setRevealedVerse] = useState(null);
     const isContentHidden = hideVerse === true && revealedVerse !== verseText;
-    // const [fontClass, setFontClass] = useState('');
     const isDark = useSettingsStore(selectDarkMode);
-    const [fontFamily, setFontFamily] = useState('');
-    const [style, setStyle] = useState({});
-    const [isFontLoaded, setIsFontLoaded] = useState(false);
+    const font = useSettingsStore((state) => state.font);
+    const [shown, setShown] = useState(null); // { chapterNumber, verseNumber, text, fontFamily, style }
 
     const makeContentVisibile = () => {
         setRevealedVerse(verseText);
@@ -35,67 +33,62 @@ const Verse = ({ verseText, hideVerse, chapterNumber, verseNumber }) => {
         return ayah
     }
 
-    // get the font file for v1 or v2 fonts
+    // load the verse in the chosen font. The text and its font are kept together because v1/v2 text is
+    // glyph codes that only read correctly in their own page's font
     useEffect(() => {
-        const font = localStorage.getItem('selectedFont') || 'v1';
-        
-        const loadFont = async () => {
-            setIsFontLoaded(false);
-            try {
-                await fontCache.init();
+        if (!chapterNumber || !verseNumber) return;
+        let cancelled = false;
 
-                if (font.includes('uthmani')) {
-                    setFontFamily('uthmanic');
-                    setStyle({ letterSpacing: '0px' });
-                    setIsFontLoaded(true);
-                } else {
-                    const pageNumber = font === 'v1' ? 
-                        await getV1PageNumber(chapterNumber, verseNumber) : 
-                        await getV2PageNumber(chapterNumber, verseNumber);
-                    
-                    // const fontClass = `${font}_pg${pageNumber}`;
-                    // setFontFamily(fontClass);
+        const loadGlyphVerse = async () => {
+            await fontCache.init();
+            const pageNumber = font === 'v1' ?
+                await getV1PageNumber(chapterNumber, verseNumber) :
+                await getV2PageNumber(chapterNumber, verseNumber);
+            const fontFamily = `${font}_pg${pageNumber}`;
+            await fontCache.loadFont(fontFamily, `/fonts/${font}/woff2/p${pageNumber}.woff2`);
+            // Clear old fonts periodically
+            fontCache.clearOldFonts();
 
-                    // const fontFace = new FontFace(fontClass, `url(/fonts/${font}/woff2/p${pageNumber}.woff2)`);
-                    // await fontFace.load();
-                    // document.fonts.add(fontFace);
-
-                    const fontKey = `${font}_pg${pageNumber}`;
-                    const fontUrl = `/fonts/${font}/woff2/p${pageNumber}.woff2`;
-
-                    await fontCache.loadFont(fontKey, fontUrl);
-
-                    setFontFamily(fontKey);
-
-                    if (font === 'v1' && (pageNumber === 1 || pageNumber === 2)) {
-                        setStyle ({ letterSpacing: '0px', fontSize: '1.3em' });
-                    } else if (font === 'v1') {
-                        setStyle({ fontSize: '1.1em', letterSpacing: '2px' });
-                    } else {
-                        setStyle({ letterSpacing: '0px', opacity: 1 })
-                    }
-                }
-                // setIsFontLoaded(true);
-
-                // Clear old fonts periodically
-                fontCache.clearOldFonts();
-            } catch (error) {
-                console.error('Failed to load font:', error);
-                // setIsFontLoaded(true); // Set to true to fall back to default font
-            } finally {
-                setIsFontLoaded(true);
+            const glyphs = font === 'v1' ?
+                await getVerseV1Glyph(chapterNumber, verseNumber) :
+                await getVerseV2Glyph(chapterNumber, verseNumber);
+            let style = { letterSpacing: '0px' };
+            if (font === 'v1') {
+                style = pageNumber <= 2 ?
+                    { letterSpacing: '0px', fontSize: '1.3em' } :
+                    { letterSpacing: '2px', fontSize: '1.1em' };
             }
+            return { text: glyphs?.slice(0, -1), fontFamily, style }; // the last glyph is the verse number
         };
 
-        loadFont();
-    }, [chapterNumber, verseNumber, verseText]);
+        const loadUthmaniVerse = async () => ({
+            text: processAyah(await getVerseText(chapterNumber, verseNumber)),
+            fontFamily: 'uthmanic',
+            style: { letterSpacing: '0px' },
+        });
+
+        const load = async () => {
+            let loaded;
+            try {
+                loaded = font === 'uthmani' ? await loadUthmaniVerse() : await loadGlyphVerse();
+            } catch (error) {
+                console.error('Failed to load font, using the Uthmani font instead:', error);
+                loaded = await loadUthmaniVerse();
+            }
+            if (!cancelled) setShown({ ...loaded, chapterNumber, verseNumber });
+        };
+
+        load();
+        return () => { cancelled = true; };
+    }, [chapterNumber, verseNumber, font]);
 
     // switching hide mode back on hides the current verse again
     useEffect(() => {
         if (hideVerse) setRevealedVerse(null);
     }, [hideVerse]);
 
-    if (!isFontLoaded) {
+    // a font change keeps the verse in its old font until the new one is ready
+    if (!shown || shown.chapterNumber !== chapterNumber || shown.verseNumber !== verseNumber) {
         return <div >Loading...</div>;
     }
 
@@ -116,10 +109,8 @@ const Verse = ({ verseText, hideVerse, chapterNumber, verseNumber }) => {
             tabIndex={isContentHidden ? 0 : undefined}
             aria-label={isContentHidden ? 'Hidden verse, tap to reveal' : undefined}
         >
-            <div className={`verseText`} style={{ fontFamily, ...style, opacity: isFontLoaded ? 1 : 0 }} dir="rtl" aria-hidden={isContentHidden}>
-                {
-                    fontFamily.includes('uthmani') ? processAyah(verseText) : (isFontLoaded ? verseText?.slice(0, -1) : '')
-                }
+            <div className={`verseText`} style={{ fontFamily: shown.fontFamily, ...shown.style }} dir="rtl" aria-hidden={isContentHidden}>
+                {shown.text}
             </div>
             {/* kept mounted so it can fade out as the verse is revealed */}
             {hideVerse && (

@@ -1,25 +1,25 @@
 import {React, useState, useEffect} from 'react';
-import {getAudioUrl, getNumberVerses, getVerseText, getChapterName, getRandomVerseByPage as pickRandomVerseByPage} from '../../backend.js';
+import {getAudioUrl, getNumberVerses, getVerseText, getRandomVerseByPage as pickRandomVerseByPage} from '../../backend.js';
 import { Button, CircularProgress } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import ProgressBar from "@ramonak/react-progress-bar";
 import VerseBox from '../../components/VerseBox/VerseBox.jsx';
 import DoneIcon from '@mui/icons-material/Done';
 import CloseIcon from '@mui/icons-material/Close';
-import { getVerseTextOfFont } from '../../utils.js';
+import { getVerseTextOfFont, formatDuration } from '../../utils.js';
 import './Test.css';
 import TestResultDialog from '../../dialogs/TestResultDialog/TestResultDialog.jsx';
 import { useSearchParams, useNavigate } from 'react-router-dom'
+import { useSettingsStore } from '../../store/useSettingsStore.js';
 import { useQuranStore } from '../../store/useQuranStore.js';
 import { decodeSelection, selectionVerses, versesIn } from '../../components/VerseSelector/selection.js';
 
-const Test = ( {goHome, state, darkMode, toggleDarkMode} ) => {
+const Test = () => {
     const muiTheme = useTheme();
     const [firstVerse, setFirstVerse] = useState();
     const [firstVerseText, setFirstVerseText] = useState();
     const [secondVerseText, setSecondVerseText] = useState();
     const [thirdVerseText, setThirdVerseText] = useState();
-    const [chapterName, setChapterName] = useState();
     const [showOtherVerses, setShowOtherVerses] = useState();
     const [showVerseNumbers, setShowVerseNumbers] = useState(false);
 
@@ -37,26 +37,13 @@ const Test = ( {goHome, state, darkMode, toggleDarkMode} ) => {
     const [searchParams, setSearchParams] = useSearchParams();
     const navigate = useNavigate();
     const portions = decodeSelection(searchParams.get('portions'));
-    const numQuestions = searchParams.get('numQuestions');
+    const numQuestions = Number(searchParams.get('numQuestions'));
+    const isLastQuestion = currentQuestionNumber >= numQuestions;
+    const answered = correctSelected === true || correctSelected === false;
 
 
 
-    // Helper function to calculate the time taken
-    const calculateTimeTaken = () => {
-      if (!startTime || !endTime) {
-        return '';
-      }
-
-      const timeDiff = endTime - startTime;
-      const seconds = Math.floor(timeDiff / 1000) % 60;
-      const minutes = Math.floor(timeDiff / (1000 * 60)) % 60;
-      const hours = Math.floor(timeDiff / (1000 * 60 * 60));
-
-      return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
-    };
-
-    // Call the helper function when startTime or endTime changes
-    const timeTaken = calculateTimeTaken();
+    const timeTaken = startTime && endTime ? formatDuration(endTime - startTime) : '';
 
     const loadVerses = async () => {
       setIsLoading(true);
@@ -65,7 +52,7 @@ const Test = ( {goHome, state, darkMode, toggleDarkMode} ) => {
         return;
       }
 
-      const randomizeMode = localStorage.getItem('randomizeMode') || 'byPage';
+      const randomizeMode = useSettingsStore.getState().randomizeMode;
       let randomVerse;
       if (randomizeMode === 'byPage') {
         randomVerse = await getRandomVerseByPage(versesList);
@@ -85,7 +72,6 @@ const Test = ( {goHome, state, darkMode, toggleDarkMode} ) => {
       }
       const firstVerseText = await getVerseTextOfFont(randomVerse?.chapterNumber, randomVerse?.verseNumber);
       setFirstVerse(randomVerse);
-      setChapterName(await getChapterName(randomVerse?.chapterNumber));
 
       if (firstVerseText !== -1) {
         setFirstVerseText(firstVerseText);
@@ -100,7 +86,6 @@ const Test = ( {goHome, state, darkMode, toggleDarkMode} ) => {
       }
       setIsLoading(false);
       
-      // setChapterName(await getChapterName(randomVerse?.chapterNumber));
   
       // if (localStorage.getItem('autoPlayAudio') === 'true') {
       //   playAudio(randomVerse?.chapterNumber, randomVerse?.verseNumber);
@@ -111,7 +96,7 @@ const Test = ( {goHome, state, darkMode, toggleDarkMode} ) => {
       if (correctSelected === null) {
         return;
       }
-      if (currentQuestionNumber >= numQuestions) {
+      if (isLastQuestion) {
         // Set the end time when the last question is answered
         setEndTime(new Date().getTime());
         // Update the correct and incorrect answers arrays
@@ -228,7 +213,6 @@ const Test = ( {goHome, state, darkMode, toggleDarkMode} ) => {
     const handleCloseResultDialog = () => {
       setShowResultDialog(false);
       navigate('/');
-      goHome();
     };
 
     const resetStates = () => {
@@ -236,7 +220,6 @@ const Test = ( {goHome, state, darkMode, toggleDarkMode} ) => {
       setFirstVerseText(null);
       setSecondVerseText(null);
       setThirdVerseText(null);
-      setChapterName(null);
       setShowOtherVerses(null);
       setShowVerseNumbers(false);
       setCorrectSelected(null);
@@ -313,7 +296,6 @@ const Test = ( {goHome, state, darkMode, toggleDarkMode} ) => {
               readMorePressed={expandPressed}
               chapterNumber={firstVerse?.chapterNumber}
               verseNumber={firstVerse?.verseNumber}
-              chapterName={chapterName}
               viewVerseNumber={showVerseNumbers}
               onViewVerseNumberChange={onViewVerseNumberChange}
               // playAudio={playAudio}
@@ -329,7 +311,6 @@ const Test = ( {goHome, state, darkMode, toggleDarkMode} ) => {
                   verseText={secondVerseText}
                   chapterNumber={firstVerse?.chapterNumber}
                   verseNumber={firstVerse?.verseNumber + 1}
-                  chapterName={chapterName}
                   viewVerseNumber={showVerseNumbers}
                   onViewVerseNumberChange={onViewVerseNumberChange}
                   // playAudio={playAudio}
@@ -350,7 +331,6 @@ const Test = ( {goHome, state, darkMode, toggleDarkMode} ) => {
                   verseText={thirdVerseText}
                   chapterNumber={firstVerse?.chapterNumber}
                   verseNumber={firstVerse?.verseNumber + 2}
-                  chapterName={chapterName}
                   viewVerseNumber={showVerseNumbers}
                   onViewVerseNumberChange={onViewVerseNumberChange}
                   // playAudio={playAudio}
@@ -366,79 +346,56 @@ const Test = ( {goHome, state, darkMode, toggleDarkMode} ) => {
 
             {showOtherVerses ? (
               <div className="bottom-div">
-                <p className="question-text">Were you correct: </p>
-                <div style={{ padding: "0px 20px 0px 0px" }}></div>
+                <p className="question-text">Were you correct?</p>
 
-                <Button
-                  variant="contained"
-                  style={{
-                    borderRadius: "50%", // Make the button circular
-                    minWidth: 0, // Ensure the button doesn't have extra padding
-                    width: 48, // Set the width and height to make it circular
-                    height: 48,
-                    // backgroundColor: correctSelected === true ? '#3de33d' : '#E0E0E0'
-                    backgroundColor:
-                      correctSelected === false ? "#E0E0E0" : "#3de33d",
-                  }}
-                  onClick={() => setCorrectSelected(true)}
-                >
-                  <DoneIcon />
-                </Button>
-
-                <div style={{ padding: "0px 20px 0px 0px" }}></div>
-
-                <Button
-                  variant="contained"
-                  style={{
-                    borderRadius: "50%", // Make the button circular
-                    minWidth: 0, // Ensure the button doesn't have extra padding
-                    width: 48, // Set the width and height to make it circular
-                    height: 48,
-                    // backgroundColor: correctSelected === false ? '#fc4242' : '#E0E0E0'
-                    backgroundColor:
-                      correctSelected === true ? "#E0E0E0" : "#fc4242",
-                  }}
-                  onClick={() => setCorrectSelected(false)}
-                >
-                  <CloseIcon />
-                </Button>
-
-                <div style={{ padding: "0px 20px 0px 0px" }}></div>
-
-                <Button
-                  variant="contained"
-                  onClick={nextQuestionPressed}
-                  disabled={
-                    correctSelected !== true && correctSelected !== false
-                      ? true
-                      : false
-                  }
-                >
-                  {currentQuestionNumber === numQuestions ? (
-                    <div>End Quiz</div>
-                  ) : (
-                    <div>Next Question</div>
-                  )}
-                </Button>
-
-                {currentQuestionNumber !== numQuestions ? (
+                <div className="bottom-group">
                   <Button
                     variant="contained"
-                    disabled={
-                      correctSelected !== true && correctSelected !== false
-                        ? true
-                        : false
-                    }
-                    style={{ marginLeft: '15px'}}
-                    onClick={endTestEarly}
+                    className="answer-button"
+                    aria-label="Correct"
+                    aria-pressed={correctSelected === true}
+                    style={{
+                      backgroundColor:
+                        correctSelected === false ? "#E0E0E0" : "#3de33d",
+                    }}
+                    onClick={() => setCorrectSelected(true)}
+                  >
+                    <DoneIcon />
+                  </Button>
+
+                  <Button
+                    variant="contained"
+                    className="answer-button"
+                    aria-label="Incorrect"
+                    aria-pressed={correctSelected === false}
+                    style={{
+                      backgroundColor:
+                        correctSelected === true ? "#E0E0E0" : "#fc4242",
+                    }}
+                    onClick={() => setCorrectSelected(false)}
+                  >
+                    <CloseIcon />
+                  </Button>
+                </div>
+
+                <div className="bottom-group">
+                  {!isLastQuestion && (
+                    <Button
+                      variant="contained"
+                      onClick={nextQuestionPressed}
+                      disabled={!answered}
+                    >
+                      Next Question
+                    </Button>
+                  )}
+                  <Button
+                    variant="contained"
+                    onClick={isLastQuestion ? nextQuestionPressed : endTestEarly}
+                    disabled={!answered}
                   >
                     End Quiz
                   </Button>
-                ) : (
-                  <></>
-                )}
-
-                <div style={{ padding: "100px 0px 0px 0px" }}></div>
+                </div>
               </div>
             ) : (
               <></>

@@ -1,10 +1,10 @@
 /* eslint-disable eqeqeq */
 import './Home.css';
-import {getAudioUrl, getNumberVerses, getVerseText, getChapterName, getVerseV1Glyph, getVerseV2Glyph, getRandomVerseByPage as pickRandomVerseByPage} from '../../backend.js';
+import {getAudioUrl, getNumberVerses, getVerseText, getVerseV1Glyph, getVerseV2Glyph, getRandomVerseByPage as pickRandomVerseByPage} from '../../backend.js';
 import {React, useState} from 'react';
 import VerseBox from '../../components/VerseBox/VerseBox.jsx';
 import AudioBar from '../../components/AudioBar/AudioBar.jsx';
-import { getVerseTextOfFont } from '../../utils.js';
+import { getVerseTextOfFont, playableAudioUrl } from '../../utils.js';
 import ScrollToTopButton from '../../components/ScrollToTopButton/ScrollToTopButton.jsx';
 import VerseSelector from '../../components/VerseSelector/VerseSelector.jsx';
 import { selectionVerses, versesIn, withIds, WHOLE_QURAN } from '../../components/VerseSelector/selection.js';
@@ -13,25 +13,22 @@ import { useSetsStore } from '../../store/useSetsStore.js';
 
 
 // initialSelection and pinnedSet let other pages (e.g. a class page) reuse Home with their own preset
-const Home = ( {testPressed, reciterNumber, initialSelection, pinnedSet} ) => { 
+const Home = ( {testPressed, initialSelection, pinnedSet} ) => { 
   // starts on the page's preset, else whatever was tested last, or the whole Quran the first time
   const [selection, setSelection] = useState(() => withIds(initialSelection ?? useSetsStore.getState().recent[0]?.items ?? WHOLE_QURAN));
   const addRecent = useSetsStore(s => s.addRecent);
-  const [chapterName, setChapterName] = useState(null); 
 
   const [verseText, setVerseText] = useState(null);
   const [firstVerse, setFirstVerse] = useState(null);
   const [readMore, setReadMore] = useState(false);
   const [showVerseNumbers, setShowVerseNumbers] = useState(false);
   const [audioUrl, setAudioUrl] = useState(null);
-  const [lastVerseOnScreen, setLastVerseOnScreen] = useState(null);
 
   const [secondVerseText, setSecondVerseText] = useState(null);
   const [thirdVerseText, setThirdVerseText] = useState(null);
 
   const [showRestOfChapter, setShowRestOfChapter] = useState(false);
   const [restOfVerses, setRestOfVerses] = useState([]);
-  const [lastVerseIsOnScreen, setLastVerseIsOnScreen] = useState(false);
 
   const [loading, setLoading] = useState(false);
   const [versePlaying, setVersePlaying] = useState();
@@ -41,6 +38,7 @@ const Home = ( {testPressed, reciterNumber, initialSelection, pinnedSet} ) => {
   const setMode = useSettingsStore((state) => state.setMode);
   const hideVerse = useSettingsStore((state) => state.hideVerse);
   const autoPlayAudio = useSettingsStore((state) => state.autoPlayAudio);
+  const reciterNumber = useSettingsStore((state) => state.reciterId);
 
   // items is passed in (rather than read from state) so a saved set can be loaded and tested in one tap
   const onSubmitClick = async (items) => {
@@ -49,7 +47,7 @@ const Home = ( {testPressed, reciterNumber, initialSelection, pinnedSet} ) => {
     setLoading(true);
     addRecent(items.map(({ id, ...item }) => item));
 
-    const randomizeMode = localStorage.getItem('randomizeMode') || 'byPage';
+    const randomizeMode = useSettingsStore.getState().randomizeMode;
     let randomVerse;
     if (randomizeMode === 'byPage') {
       randomVerse = await getRandomVerseByPage(versesList);
@@ -68,10 +66,6 @@ const Home = ( {testPressed, reciterNumber, initialSelection, pinnedSet} ) => {
       numberOfVerses = await getNumberVerses(randomVerse.chapterNumber);
     }
 
-    if (numberOfVerses === randomVerse.verseNumber) {
-      setLastVerseIsOnScreen(true);
-    }
-
     resetStates();
     setFirstVerse(randomVerse);
     // const randomText = await getVerseText(randomVerse?.chapterNumber, randomVerse?.verseNumber);
@@ -80,7 +74,6 @@ const Home = ( {testPressed, reciterNumber, initialSelection, pinnedSet} ) => {
       setVerseText(randomText);
     }
     setLoading(false);
-    setChapterName(await getChapterName(randomVerse?.chapterNumber));
 
     if (autoPlayAudio) {
       playAudio(randomVerse?.chapterNumber, randomVerse?.verseNumber);
@@ -94,7 +87,8 @@ const Home = ( {testPressed, reciterNumber, initialSelection, pinnedSet} ) => {
     setAudioUrl(null);
     setShowRestOfChapter(false);
     setRestOfVerses([]);
-    setLastVerseIsOnScreen(false);
+    setSecondVerseText(null);
+    setThirdVerseText(null);
   }
 
   const getRandomVerse = async (verseList) => {
@@ -122,30 +116,15 @@ function randFloatWithCrypto() {
       const secondVerse = await getVerseTextOfFont(firstVerse.chapterNumber, firstVerse.verseNumber + 1);
       if (secondVerse) {
         setSecondVerseText(secondVerse);
-        if (!lastVerseOnScreen) {
-          setLastVerseOnScreen(firstVerse.verseNumber + 1);
-        }
         const thirdVerse = await getVerseTextOfFont(firstVerse.chapterNumber, firstVerse.verseNumber + 2);
         if (thirdVerse) {
           setThirdVerseText(thirdVerse);
-          if (!lastVerseOnScreen) {
-            setLastVerseOnScreen(firstVerse.verseNumber + 2);
-          }
         } else {
           setThirdVerseText(null);
-          // if no third verse was found, this means the last verse is on the screen
-          // setLastVerseIsOnScreen(true);
         }
       } else {
         setSecondVerseText(null);
-        // setLastVerseIsOnScreen(true);
       }
-      
-      const numberVerses = await getNumberVerses(firstVerse.chapterNumber);
-      if (firstVerse.verseNumber + 2 >= numberVerses) {
-        setLastVerseIsOnScreen(true);
-      }
-
     } else {
       setSecondVerseText(null);
       setThirdVerseText(null);
@@ -175,30 +154,16 @@ function randFloatWithCrypto() {
       return [];
     }
     setRestOfVerses(restOfVerses);
-    setLastVerseIsOnScreen(true);
   }
 
   const getNextVerse = async () => {
-    const numVerses = await getNumberVerses(firstVerse.chapterNumber);
     const lastVerseOnScreen = getLastVerseOnScreen();
     const text = await getVerseTextOfFont(firstVerse.chapterNumber, lastVerseOnScreen + 1);
     if (!text) {
       // we are at last verse
-      setLastVerseIsOnScreen(true);
       return;
     }
-    const list = restOfVerses ? restOfVerses : [];
-    list.push({chapter: firstVerse.chapterNumber, verse: lastVerseOnScreen + 1, text: text});
-    setRestOfVerses(list);
-    setLastVerseOnScreen(lastVerse => lastVerse + 1);
-
-    // if next verse or current verse is the last, set lastVerseIsOnScreen to true, which removes the
-    // "read rest of chapter" and "next verse" buttons
-    if (numVerses <= lastVerseOnScreen + 1) {
-      setLastVerseIsOnScreen(true);
-    } else {
-      setLastVerseIsOnScreen(false);
-    }
+    setRestOfVerses([...restOfVerses, {chapter: firstVerse.chapterNumber, verse: lastVerseOnScreen + 1, text: text}]);
   }
 
   const onViewVerseNumberChange = () => {
@@ -229,11 +194,7 @@ function randFloatWithCrypto() {
       setAudioUrl(null);
       setTimeout(() => {
         try {
-          if (url.substring(0, 2) === "//") {
-            setAudioUrl(url);
-          } else {
-            setAudioUrl("https://verses.quran.com/" + url);
-          }
+          setAudioUrl(playableAudioUrl(url));
           setVersePlaying( {
             chapterNumber: chapterNumber,
             verseNumber: verseNumber
@@ -245,11 +206,7 @@ function randFloatWithCrypto() {
     }
     else {
       try {
-        if (url.substring(0, 2) === "//") {
-          setAudioUrl(url);
-        } else {
-          setAudioUrl("https://verses.quran.com/" + url);
-        }
+        setAudioUrl(playableAudioUrl(url));
         setVersePlaying( {
           chapterNumber: chapterNumber,
           verseNumber: verseNumber
@@ -308,6 +265,7 @@ function randFloatWithCrypto() {
     return firstVerse?.verseNumber;
   }
 
+  const lastVerseIsOnScreen = !!firstVerse && getLastVerseOnScreen() >= versesIn(firstVerse.chapterNumber);
 
   return (
       <div className="App">
@@ -330,7 +288,6 @@ function randFloatWithCrypto() {
               readMorePressed={expandPressed}
               chapterNumber={firstVerse?.chapterNumber}
               verseNumber={firstVerse?.verseNumber}
-              chapterName={chapterName}
               viewVerseNumber={showVerseNumbers}
               onViewVerseNumberChange={onViewVerseNumberChange}
               playAudio={playAudio}
@@ -344,7 +301,6 @@ function randFloatWithCrypto() {
                   verseText={secondVerseText}
                   chapterNumber={firstVerse?.chapterNumber}
                   verseNumber={firstVerse?.verseNumber + 1}
-                  chapterName={chapterName}
                   viewVerseNumber={showVerseNumbers}
                   onViewVerseNumberChange={onViewVerseNumberChange}
                   playAudio={playAudio}
@@ -359,7 +315,6 @@ function randFloatWithCrypto() {
                   verseText={thirdVerseText}
                   chapterNumber={firstVerse?.chapterNumber}
                   verseNumber={firstVerse?.verseNumber + 2}
-                  chapterName={chapterName}
                   viewVerseNumber={showVerseNumbers}
                   onViewVerseNumberChange={onViewVerseNumberChange}
                   playAudio={playAudio}
@@ -385,7 +340,6 @@ function randFloatWithCrypto() {
               verseText={verseInfo.text}
               chapterNumber={verseInfo.chapter}
               verseNumber={verseInfo.verse}
-              chapterName={chapterName}
               viewVerseNumber={showVerseNumbers}
               onViewVerseNumberChange={onViewVerseNumberChange}
               playAudio={playAudio}
@@ -393,48 +347,21 @@ function randFloatWithCrypto() {
               hideVerse = {hideVerse}
             />
         ))}
-        {readMore && thirdVerseText ?  (
-              <>
-                {/* <VerseBox
-                  verseText={thirdVerseText}
-                  chapterNumber={firstVerse?.chapterNumber}
-                  verseNumber={firstVerse?.verseNumber + 2}
-                  chapterName={chapterName}
-                  viewVerseNumber={showVerseNumbers}
-                  onViewVerseNumberChange={onViewVerseNumberChange}
-                  playAudio={playAudio}
-                  versePlaying={audioUrl ? versePlaying : null}
-                  hideVerse = {hideVerse}
-                /> */}
-                {lastVerseIsOnScreen && 
-                    <p id='end-of-chapter'>
-                      {/* <button id='next-verse' className={`${darkMode ? 'dark-text-link' : ''} text-link`} onClick={getNextVerse}> */}
-                        End of Chapter
-                      {/* </button> */}
-                    </p>}
-                {!lastVerseIsOnScreen && 
-                  <div className={'bottom-button-div'}>
-                    <p>
-                      <button id='next-verse' className={`${darkMode ? 'dark-text-link' : ''} text-link`} onClick={getNextVerse}>
-                        Next Verse
-                      </button>
-                    </p>
-                    <p>
-                      <button id='read-rest-of-chapter' className={`${darkMode ? 'dark-text-link' : ''} text-link`} onClick={handleReadRestOfChapter}>
-                        Read rest of chapter
-                      </button>
-                    </p>
-                  </div>
-                }
-                {/* {!showRestOfChapter && 
-                  <p>
-                    <button id='read-rest-of-chapter' className={`${darkMode ? 'dark-text-link' : ''} text-link`} onClick={handleReadRestOfChapter}>
-                      Read rest of chapter
-                    </button>
-                  </p>
-                } */}
-              </>
-            ) : <></>}
+        {readMore && (lastVerseIsOnScreen ?
+          <p id='end-of-chapter'>End of Chapter</p> :
+          <div className={'bottom-button-div'}>
+            <p>
+              <button id='next-verse' className={`${darkMode ? 'dark-text-link' : ''} text-link`} onClick={getNextVerse}>
+                Next Verse
+              </button>
+            </p>
+            <p>
+              <button id='read-rest-of-chapter' className={`${darkMode ? 'dark-text-link' : ''} text-link`} onClick={handleReadRestOfChapter}>
+                Read rest of chapter
+              </button>
+            </p>
+          </div>
+        )}
         
       {(audioUrl || audioLoading) ? (<AudioBar audioFile={audioUrl} audioLoading={!!audioLoading} incrementVerseAudio={incrementVerseAudio} decrementVerseAudio={decrementVerseAudio}/>) : null}
         

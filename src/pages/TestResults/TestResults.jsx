@@ -19,7 +19,7 @@ import {
 
   } from '@mui/material';
   import {getAudioUrl, getNumberVerses, getVerseText, getChapterName} from '../../backend.js';
-  import { getVerseTextOfFont } from '../../utils.js';
+  import { getVerseTextOfFont, formatDuration } from '../../utils.js';
   import DoneIcon from '@mui/icons-material/Done';
   import QuizIcon from '@mui/icons-material/Quiz';
   import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
@@ -213,7 +213,7 @@ const TestResults = () => {
                                 Date of test: {moment(result.isoDate).format('LLL')}
                             </Typography>
                             <Typography variant="body1" gutterBottom>
-                                Time taken: {moment(result.timeTaken).format('mm:ss')}
+                                Time taken: {formatDuration(result.timeTaken)}
                             </Typography>
                             {getTestDetails(result)}
                             </>
