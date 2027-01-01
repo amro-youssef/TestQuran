@@ -4,7 +4,7 @@ import { getV1PageNumber, getV2PageNumber } from '../../backend';
 import { fontCache } from './fontCache';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import { useSettingsStore, selectDarkMode } from '../../store/useSettingsStore.js';
-import { useKeyboardShortcuts, useShowShortcutHints } from '../../hooks/useKeyboardShortcuts.js';
+import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts.js';
 import './Verse.css';
 
 const Verse = ({ verseText, hideVerse, hideShortcut, chapterNumber, verseNumber }) => {
@@ -12,7 +12,6 @@ const Verse = ({ verseText, hideVerse, hideShortcut, chapterNumber, verseNumber 
     // verse in hide mode is never painted readable for a frame before the blur applies
     const [override, setOverride] = useState(null); // { verseText, hidden }
     const isContentHidden = override && override.verseText === verseText ? override.hidden : hideVerse === true;
-    const showShortcutHints = useShowShortcutHints();
     // const [fontClass, setFontClass] = useState('');
     const isDark = useSettingsStore(selectDarkMode);
     const [fontFamily, setFontFamily] = useState('');
@@ -131,7 +130,7 @@ const Verse = ({ verseText, hideVerse, hideShortcut, chapterNumber, verseNumber 
             {(hideVerse || override) && (
                 <div className="reveal-hint" dir="ltr" aria-hidden={!isContentHidden}>
                     <VisibilityIcon sx={{ fontSize: 18 }} />
-                    <span>Tap to reveal{hideShortcut && showShortcutHints && ' (H)'}</span>
+                    <span>Tap to reveal</span>
                 </div>
             )}
         </div>
