@@ -1,7 +1,7 @@
 /* eslint-disable eqeqeq */
 import './Home.css';
 import {getAudioUrl, getNumberVerses, getVerseText, getChapterName, getVerseV1Glyph, getVerseV2Glyph, getRandomVerseByPage as pickRandomVerseByPage} from '../../backend.js';
-import {React, useState} from 'react';
+import {React, useState, useEffect} from 'react';
 import VerseBox from '../../components/VerseBox/VerseBox.jsx';
 import AudioBar from '../../components/AudioBar/AudioBar.jsx';
 import { getVerseTextOfFont } from '../../utils.js';
@@ -41,6 +41,8 @@ const Home = ( {testPressed, reciterNumber, initialSelection, pinnedSet} ) => {
   const darkMode = useSettingsStore(selectDarkMode);
   const setMode = useSettingsStore((state) => state.setMode);
   const hideVerse = useSettingsStore((state) => state.hideVerse);
+  // verses the user has shown or hidden themselves, as { [verseNumber]: isHidden }; the rest follow the setting
+  const [hiddenOverrides, setHiddenOverrides] = useState({});
   const autoPlayAudio = useSettingsStore((state) => state.autoPlayAudio);
 
   // items is passed in (rather than read from state) so a saved set can be loaded and tested in one tap
@@ -92,10 +94,52 @@ const Home = ( {testPressed, reciterNumber, initialSelection, pinnedSet} ) => {
     Enter: () => {
       if (!loading) onSubmitClick(selection);
     },
+    h: verseText && ((event) => event.shiftKey ? toggleAllVerses() : revealNextVerse()),
   });
+
+  // changing the setting applies to the verses already on screen too
+  useEffect(() => {
+    setHiddenOverrides({});
+  }, [hideVerse]);
+
+  const isVerseHidden = (verseNumber) => hiddenOverrides[verseNumber] ?? hideVerse;
+
+  const setVersesHidden = (verseNumbers, isHidden) => {
+    setHiddenOverrides(overrides => ({ ...overrides, ...Object.fromEntries(verseNumbers.map(v => [v, isHidden])) }));
+  };
+
+  // the verse numbers on screen, top to bottom
+  const getVersesOnScreen = () => {
+    const first = firstVerse.verseNumber;
+    if (!readMore) return [first];
+    return [
+      first,
+      ...(secondVerseText ? [first + 1] : []),
+      ...(thirdVerseText ? [first + 2] : []),
+      ...restOfVerses.map(v => v.verse),
+    ];
+  };
+
+  const toggleAllVerses = () => {
+    const verses = getVersesOnScreen();
+    setVersesHidden(verses, !verses.some(isVerseHidden));
+  };
+
+  // reveals one verse at a time so each can be recited before checking it, then hides them all again
+  const revealNextVerse = () => {
+    const verses = getVersesOnScreen();
+    const index = verses.findIndex(isVerseHidden);
+    if (index === -1) {
+      setVersesHidden(verses, true);
+      return;
+    }
+    setVersesHidden([verses[index]], false);
+    document.querySelectorAll('.verse-container')[index]?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  };
 
   const resetStates = () => {
     setFirstVerse(null);
+    setHiddenOverrides({});
     setShowVerseNumbers(false);
     setReadMore(false);
     setAudioUrl(null);
@@ -335,7 +379,6 @@ function randFloatWithCrypto() {
             <VerseBox
               verseText={verseText}
               readMorePressed={expandPressed}
-              hideShortcut
               chapterNumber={firstVerse?.chapterNumber}
               verseNumber={firstVerse?.verseNumber}
               chapterName={chapterName}
@@ -343,7 +386,8 @@ function randFloatWithCrypto() {
               onViewVerseNumberChange={onViewVerseNumberChange}
               playAudio={playAudio}
               versePlaying={audioUrl ? versePlaying : null}
-              hideVerse = {hideVerse}
+              hideVerse={isVerseHidden(firstVerse?.verseNumber)}
+              onReveal={() => setVersesHidden([firstVerse?.verseNumber], false)}
             />
 
             {readMore && secondVerseText ?  (
@@ -357,7 +401,8 @@ function randFloatWithCrypto() {
                   onViewVerseNumberChange={onViewVerseNumberChange}
                   playAudio={playAudio}
                   versePlaying={audioUrl ? versePlaying : null}
-                  hideVerse = {hideVerse}
+                  hideVerse={isVerseHidden(firstVerse?.verseNumber + 1)}
+                  onReveal={() => setVersesHidden([firstVerse?.verseNumber + 1], false)}
                 />
               </>
             ) : <></>}
@@ -372,7 +417,8 @@ function randFloatWithCrypto() {
                   onViewVerseNumberChange={onViewVerseNumberChange}
                   playAudio={playAudio}
                   versePlaying={audioUrl ? versePlaying : null}
-                  hideVerse = {hideVerse}
+                  hideVerse={isVerseHidden(firstVerse?.verseNumber + 2)}
+                  onReveal={() => setVersesHidden([firstVerse?.verseNumber + 2], false)}
                 />
                 {/* {!showRestOfChapter && 
                   <p>
@@ -398,7 +444,8 @@ function randFloatWithCrypto() {
               onViewVerseNumberChange={onViewVerseNumberChange}
               playAudio={playAudio}
               versePlaying={audioUrl ? versePlaying : null}
-              hideVerse = {hideVerse}
+              hideVerse={isVerseHidden(verseInfo.verse)}
+              onReveal={() => setVersesHidden([verseInfo.verse], false)}
             />
         ))}
         {readMore && thirdVerseText ?  (
@@ -412,7 +459,8 @@ function randFloatWithCrypto() {
                   onViewVerseNumberChange={onViewVerseNumberChange}
                   playAudio={playAudio}
                   versePlaying={audioUrl ? versePlaying : null}
-                  hideVerse = {hideVerse}
+                  hideVerse={isVerseHidden(firstVerse?.verseNumber + 2)}
+                  onReveal={() => setVersesHidden([firstVerse?.verseNumber + 2], false)}
                 /> */}
                 {lastVerseIsOnScreen && 
                     <p id='end-of-chapter'>

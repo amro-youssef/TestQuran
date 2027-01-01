@@ -49,7 +49,7 @@ export const useKeyboardShortcuts = (shortcuts) => {
       }
 
       event.preventDefault();
-      if (!event.repeat) shortcut();
+      if (!event.repeat) shortcut(event);
     };
 
     window.addEventListener('keydown', onKeyDown);

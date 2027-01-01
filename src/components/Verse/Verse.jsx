@@ -4,14 +4,10 @@ import { getV1PageNumber, getV2PageNumber } from '../../backend';
 import { fontCache } from './fontCache';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import { useSettingsStore, selectDarkMode } from '../../store/useSettingsStore.js';
-import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts.js';
 import './Verse.css';
 
-const Verse = ({ verseText, hideVerse, hideShortcut, chapterNumber, verseNumber }) => {
-    // whether the user has shown or hidden this particular verse themselves; derived during render (not in an effect) so a new
-    // verse in hide mode is never painted readable for a frame before the blur applies
-    const [override, setOverride] = useState(null); // { verseText, hidden }
-    const isContentHidden = override && override.verseText === verseText ? override.hidden : hideVerse === true;
+const Verse = ({ verseText, hideVerse, onReveal, chapterNumber, verseNumber }) => {
+    const isContentHidden = hideVerse === true;
     // const [fontClass, setFontClass] = useState('');
     const isDark = useSettingsStore(selectDarkMode);
     const [fontFamily, setFontFamily] = useState('');
@@ -19,12 +15,8 @@ const Verse = ({ verseText, hideVerse, hideShortcut, chapterNumber, verseNumber 
     const [isFontLoaded, setIsFontLoaded] = useState(false);
 
     const makeContentVisibile = () => {
-        setOverride({ verseText, hidden: false });
+        if (isContentHidden) onReveal?.();
     };
-
-    useKeyboardShortcuts({
-        h: hideShortcut && (() => setOverride({ verseText, hidden: !isContentHidden })),
-    });
 
     // credit to https://github.com/AShaaban0109/QuranType for this function
     function processAyah(ayah) {
@@ -95,11 +87,6 @@ const Verse = ({ verseText, hideVerse, hideShortcut, chapterNumber, verseNumber 
         loadFont();
     }, [chapterNumber, verseNumber, verseText]);
 
-    // switching hide mode applies to the current verse too, whatever was done to it before
-    useEffect(() => {
-        setOverride(null);
-    }, [hideVerse]);
-
     if (!isFontLoaded) {
         return <div >Loading...</div>;
     }
@@ -127,7 +114,7 @@ const Verse = ({ verseText, hideVerse, hideShortcut, chapterNumber, verseNumber 
                 }
             </div>
             {/* kept mounted so it can fade out as the verse is revealed */}
-            {(hideVerse || override) && (
+            {hideVerse !== undefined && (
                 <div className="reveal-hint" dir="ltr" aria-hidden={!isContentHidden}>
                     <VisibilityIcon sx={{ fontSize: 18 }} />
                     <span>Tap to reveal</span>
@@ -140,7 +127,7 @@ const Verse = ({ verseText, hideVerse, hideShortcut, chapterNumber, verseNumber 
 Verse.propTypes = {
     verseText: PropTypes.string,
     hideVerse: PropTypes.bool,
-    hideShortcut: PropTypes.bool
+    onReveal: PropTypes.func
 }
 
 export default Verse;

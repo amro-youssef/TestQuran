@@ -10,7 +10,8 @@ const SHORTCUTS = {
   'Practice': [
     ['Enter', 'New random verse'],
     ['E', 'Show or hide the next verses'],
-    ['H', 'Show or hide the verse text'],
+    ['H', 'Reveal the next hidden verse, or hide them all again'],
+    ['Shift + H', 'Show or hide every verse'],
     ['Space', 'Play or pause the audio'],
     ['R', 'Replay the audio from the start'],
   ],

@@ -23,7 +23,7 @@ import { useQuranStore } from '../../store/useQuranStore.js';
 
 const VerseBox = (props) => {
     let {verseText, readMorePressed, chapterNumber, chapterName, verseNumber, viewVerseNumber,
-         onViewVerseNumberChange, playAudio, versePlaying, showAudioButton, hideVerse, hideShortcut } = props;
+         onViewVerseNumberChange, playAudio, versePlaying, showAudioButton, hideVerse, onReveal } = props;
 
     const darkMode = useSettingsStore(selectDarkMode);
     const [verse, setVerse] = useState(verseText);
@@ -137,7 +137,7 @@ const VerseBox = (props) => {
 
     return (
         <div ref={divRef} className={`verse-container ${isVersePlaying() ? 'selected': ''} ${darkMode ? 'dark' : 'light'}`}>
-            <Verse verseText={verseText} hideVerse={hideVerse} hideShortcut={hideShortcut} chapterNumber={chapterNumber} verseNumber={verseNumber} />
+            <Verse verseText={verseText} hideVerse={hideVerse} onReveal={onReveal} chapterNumber={chapterNumber} verseNumber={verseNumber} />
             <div style={{display: 'flex', flexDirection: 'row', margin: '0 auto', justifyContent: 'space-between'}}>
                 <div style = {{display: 'flex', flexDirection: 'row'}} id="left-div">
                     {/* <InfoButton/> */}
@@ -232,7 +232,7 @@ VerseBox.propTypes = {
     versePlaying: PropTypes.bool,
     showAudioButton: PropTypes.bool,
     hideVerse: PropTypes.bool,
-    hideShortcut: PropTypes.bool
+    onReveal: PropTypes.func
 }
 
 export default VerseBox;
