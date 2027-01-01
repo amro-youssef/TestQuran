@@ -3,6 +3,7 @@ import PropTypes from 'prop-types';
 import { getV1PageNumber, getV2PageNumber } from '../../backend';
 import { fontCache } from './fontCache';
 import VisibilityIcon from '@mui/icons-material/Visibility';
+import { useSettingsStore, selectDarkMode } from '../../store/useSettingsStore.js';
 import './Verse.css';
 
 const Verse = ({ verseText, hideVerse, chapterNumber, verseNumber }) => {
@@ -11,6 +12,7 @@ const Verse = ({ verseText, hideVerse, chapterNumber, verseNumber }) => {
     const [revealedVerse, setRevealedVerse] = useState(null);
     const isContentHidden = hideVerse === true && revealedVerse !== verseText;
     // const [fontClass, setFontClass] = useState('');
+    const isDark = useSettingsStore(selectDarkMode);
     const [fontFamily, setFontFamily] = useState('');
     const [style, setStyle] = useState({});
     const [isFontLoaded, setIsFontLoaded] = useState(false);
@@ -96,8 +98,6 @@ const Verse = ({ verseText, hideVerse, chapterNumber, verseNumber }) => {
     if (!isFontLoaded) {
         return <div >Loading...</div>;
     }
-
-    const isDark = localStorage.getItem('darkMode') !== 'false';
 
     const onKeyDown = (event) => {
         if (isContentHidden && (event.key === 'Enter' || event.key === ' ')) {

@@ -8,12 +8,12 @@ import { getVerseTextOfFont } from '../../utils.js';
 import ScrollToTopButton from '../../components/ScrollToTopButton/ScrollToTopButton.jsx';
 import VerseSelector from '../../components/VerseSelector/VerseSelector.jsx';
 import { selectionVerses, versesIn, withIds, WHOLE_QURAN } from '../../components/VerseSelector/selection.js';
-import { useSettingsStore, selectMode } from '../../store/useSettingsStore.js';
+import { useSettingsStore, selectMode, selectDarkMode } from '../../store/useSettingsStore.js';
 import { useSetsStore } from '../../store/useSetsStore.js';
 
 
 // initialSelection and pinnedSet let other pages (e.g. a class page) reuse Home with their own preset
-const Home = ( {testPressed, darkMode, toggleDarkMode, reciterNumber, initialSelection, pinnedSet} ) => { 
+const Home = ( {testPressed, reciterNumber, initialSelection, pinnedSet} ) => { 
   // starts on the page's preset, else whatever was tested last, or the whole Quran the first time
   const [selection, setSelection] = useState(() => withIds(initialSelection ?? useSetsStore.getState().recent[0]?.items ?? WHOLE_QURAN));
   const addRecent = useSetsStore(s => s.addRecent);
@@ -37,6 +37,7 @@ const Home = ( {testPressed, darkMode, toggleDarkMode, reciterNumber, initialSel
   const [versePlaying, setVersePlaying] = useState();
   const [audioLoading, setAudioLoading] = useState(null);
   const mode = useSettingsStore(selectMode);
+  const darkMode = useSettingsStore(selectDarkMode);
   const setMode = useSettingsStore((state) => state.setMode);
   const hideVerse = useSettingsStore((state) => state.hideVerse);
   const autoPlayAudio = useSettingsStore((state) => state.autoPlayAudio);
@@ -367,7 +368,7 @@ function randFloatWithCrypto() {
                 />
                 {/* {!showRestOfChapter && 
                   <p>
-                    <button id='read-rest-of-chapter' className={`${localStorage.getItem('darkMode') === 'false' ? '' : 'dark-text-link'} text-link`} onClick={handleReadRestOfChapter}>
+                    <button id='read-rest-of-chapter' className={`${darkMode ? 'dark-text-link' : ''} text-link`} onClick={handleReadRestOfChapter}>
                       Read rest of chapter
                     </button>
                   </p>
@@ -407,19 +408,19 @@ function randFloatWithCrypto() {
                 /> */}
                 {lastVerseIsOnScreen && 
                     <p id='end-of-chapter'>
-                      {/* <button id='next-verse' className={`${localStorage.getItem('darkMode') === 'false' ? '' : 'dark-text-link'} text-link`} onClick={getNextVerse}> */}
+                      {/* <button id='next-verse' className={`${darkMode ? 'dark-text-link' : ''} text-link`} onClick={getNextVerse}> */}
                         End of Chapter
                       {/* </button> */}
                     </p>}
                 {!lastVerseIsOnScreen && 
                   <div className={'bottom-button-div'}>
                     <p>
-                      <button id='next-verse' className={`${localStorage.getItem('darkMode') === 'false' ? '' : 'dark-text-link'} text-link`} onClick={getNextVerse}>
+                      <button id='next-verse' className={`${darkMode ? 'dark-text-link' : ''} text-link`} onClick={getNextVerse}>
                         Next Verse
                       </button>
                     </p>
                     <p>
-                      <button id='read-rest-of-chapter' className={`${localStorage.getItem('darkMode') === 'false' ? '' : 'dark-text-link'} text-link`} onClick={handleReadRestOfChapter}>
+                      <button id='read-rest-of-chapter' className={`${darkMode ? 'dark-text-link' : ''} text-link`} onClick={handleReadRestOfChapter}>
                         Read rest of chapter
                       </button>
                     </p>
@@ -427,7 +428,7 @@ function randFloatWithCrypto() {
                 }
                 {/* {!showRestOfChapter && 
                   <p>
-                    <button id='read-rest-of-chapter' className={`${localStorage.getItem('darkMode') === 'false' ? '' : 'dark-text-link'} text-link`} onClick={handleReadRestOfChapter}>
+                    <button id='read-rest-of-chapter' className={`${darkMode ? 'dark-text-link' : ''} text-link`} onClick={handleReadRestOfChapter}>
                       Read rest of chapter
                     </button>
                   </p>

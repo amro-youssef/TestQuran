@@ -31,6 +31,8 @@ export default function Sidebar({ setReciterNumber, showResultsPage, themeColor,
   const [recitersOpen, setRecitersOpen] = useState(false);
   const [selectedValue, setSelectedValue] = useState(localStorage.getItem('reciterId') ? localStorage.getItem('reciterId') : 6);
   const [continuePlayingAudio, setContinuePlayingAudio] = useState(localStorage.getItem('continuePlayingAudio') === 'false' ? false : true);
+  const themeMode = useSettingsStore((state) => state.themeMode);
+  const setThemeMode = useSettingsStore((state) => state.setThemeMode);
   const autoPlayAudio = useSettingsStore((state) => state.autoPlayAudio);
   const setAutoPlayAudio = useSettingsStore((state) => state.setAutoPlayAudio);
   const alwaysHideText = useSettingsStore((state) => state.hideVerse);
@@ -159,6 +161,18 @@ export default function Sidebar({ setReciterNumber, showResultsPage, themeColor,
             <MenuItem value="uthmani">QPC Uthmani Hafs</MenuItem>
           </Select>
         </FormControl>
+
+        <h2>Theme:</h2>
+        <Select
+          fullWidth
+          value={themeMode}
+          onChange={(event) => setThemeMode(event.target.value)}
+          inputProps={{ 'aria-label': 'Theme' }}
+        >
+          <MenuItem value="system">System</MenuItem>
+          <MenuItem value="light">Light</MenuItem>
+          <MenuItem value="dark">Dark</MenuItem>
+        </Select>
 
         <h2>Theme Color:</h2>
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>

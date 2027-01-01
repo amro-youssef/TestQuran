@@ -16,12 +16,14 @@ import PropTypes from 'prop-types';
 import Verse from '../Verse/Verse.jsx';
 import QuranPageDialog from '../QuranPageDialog/QuranPageDialog.jsx';
 import './VerseBox.css';
+import { useSettingsStore, selectDarkMode } from '../../store/useSettingsStore.js';
 import { useQuranStore } from '../../store/useQuranStore.js';
 
 const VerseBox = (props) => {
     let {verseText, readMorePressed, chapterNumber, chapterName, verseNumber, viewVerseNumber,
          onViewVerseNumberChange, playAudio, versePlaying, showAudioButton, hideVerse } = props;
 
+    const darkMode = useSettingsStore(selectDarkMode);
     const [verse, setVerse] = useState(verseText);
     const [showImageDialog, setShowImageDialog] = useState(false);
     const [buttonText, setButtonText] = useState(<VisibilityIcon />);
@@ -129,7 +131,7 @@ const VerseBox = (props) => {
     }
 
     return (
-        <div ref={divRef} className={`verse-container ${isVersePlaying() ? 'selected': ''} ${localStorage.getItem('darkMode') === 'false' ? 'light' : 'dark'}`}>
+        <div ref={divRef} className={`verse-container ${isVersePlaying() ? 'selected': ''} ${darkMode ? 'dark' : 'light'}`}>
             <Verse verseText={verseText} hideVerse={hideVerse} chapterNumber={chapterNumber} verseNumber={verseNumber} />
             <div style={{display: 'flex', flexDirection: 'row', margin: '0 auto', justifyContent: 'space-between'}}>
                 <div style = {{display: 'flex', flexDirection: 'row'}} id="left-div">

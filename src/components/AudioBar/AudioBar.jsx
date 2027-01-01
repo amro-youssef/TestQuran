@@ -10,11 +10,13 @@ import VolumeUp from '@mui/icons-material/VolumeUp';
 import Slider from '@mui/material/Slider';
 import Stack from '@mui/material/Stack';
 import useMediaQuery from '@mui/material/useMediaQuery';
+import { useSettingsStore, selectDarkMode } from '../../store/useSettingsStore.js';
 
 
 const AudioBar = ({ audioFile, audioLoading, incrementVerseAudio, decrementVerseAudio }) => {
   const [isPlaying, setPlaying] = useState(false);
   const audioRef = useRef(null);
+  const darkMode = useSettingsStore(selectDarkMode);
   const windowSmall = useMediaQuery('(max-width:950px)');
   const isMobile = useMediaQuery('(max-width:600px)');
   const [isLoading, setLoading] = useState(false);
@@ -134,7 +136,7 @@ const AudioBar = ({ audioFile, audioLoading, incrementVerseAudio, decrementVerse
   };
 
   return (
-    <div className={`bottom-bar ${localStorage.getItem('darkMode') === 'false' ? 'light' : 'dark'}`}>
+    <div className={`bottom-bar ${darkMode ? 'dark' : 'light'}`}>
       <Stack spacing={2} direction={isMobile ? "column" : "row"} sx={{ width: isMobile ? '100% !important' : '300', mb: 0 }} alignItems="center">
         {isMobile && <>
           <Slider aria-label="timeline" value={time} onChange={timelineChangeHandler} sx={{ width: '100%', padding: '0px !important' }} className="timeline-slider" />

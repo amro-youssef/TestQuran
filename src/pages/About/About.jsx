@@ -1,6 +1,9 @@
+import { useSettingsStore, selectDarkMode } from '../../store/useSettingsStore.js';
 import './About.css';
 
 const About = () => {
+  const darkMode = useSettingsStore(selectDarkMode);
+
   return (
     <div className="about-page">
       <h1>About Test Quran</h1>
@@ -18,10 +21,10 @@ const About = () => {
       </p>
 
       <p>
-        Verse text and audio are provided via the <a href="https://api-docs.quran.com" target="_blank" rel="noreferrer" className={`${localStorage.getItem('darkMode') === 'false' ? '' : 'dark-text-link'} text-link`}>Quran.com API</a>.
+        Verse text and audio are provided via the <a href="https://api-docs.quran.com" target="_blank" rel="noreferrer" className={`${darkMode ? 'dark-text-link' : ''} text-link`}>Quran.com API</a>.
       </p>
       <p>
-        Have feedback or suggestions? Fill out the <a href="https://forms.gle/o4oxGsqGaBUqaWqi8" target="_blank" rel="noreferrer" className={`${localStorage.getItem('darkMode') === 'false' ? '' : 'dark-text-link'} text-link`}>feedback form</a>.
+        Have feedback or suggestions? Fill out the <a href="https://forms.gle/o4oxGsqGaBUqaWqi8" target="_blank" rel="noreferrer" className={`${darkMode ? 'dark-text-link' : ''} text-link`}>feedback form</a>.
       </p>
     </div>
   );
